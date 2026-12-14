@@ -49,3 +49,6 @@ GEMINI.md
 
 ### 환경 변수 파일 ###
 .env
+
+### Terraform ###
+terraform*

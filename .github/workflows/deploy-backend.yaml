@@ -28,11 +28,14 @@ concurrency:
 permissions:
   contents: write   # 태그·릴리스 생성
   packages: write   # GHCR 푸시
-  id-token: write   # AWS OIDC 로그인
+  id-token: write   # GCP OIDC 로그인 (Workload Identity Federation)
 
 env:
-  AWS_REGION: ap-northeast-2
   IMAGE_NAME: sour-backend
+  # terraform-gcp/envs/prod 출력값 was_instance, was_zone, app_image_secret와 같아야 한다
+  WAS_INSTANCE: sour-was
+  WAS_ZONE: asia-northeast3-a
+  APP_IMAGE_SECRET: sour-app-image
   # 앱의 management.server.port (Terraform app_management_port와 같아야 한다). 배포 뒤 health 확인에 쓴다
   MANAGEMENT_PORT: "8081"
 
@@ -89,7 +92,6 @@ jobs:
           echo "repo=$REPO" >> "$GITHUB_OUTPUT"
           echo "image=$REPO:$TAG" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
       - name: 레지스트리 로그인
@@ -99,12 +101,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # WAS가 Graviton(t4g)이라 arm64만 만든다
+      # WAS가 GCE N4(x86)라 amd64만 만든다
       - name: 빌드 앤 푸시
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/arm64
+          platforms: linux/amd64
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}
@@ -139,71 +141,32 @@ jobs:
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           echo "배포할 이미지: $IMAGE"
 
-      - name: AWS 로그인 (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+      # 키 파일 없이 Workload Identity Federation으로 배포 서비스 계정을 빌린다
+      # 값은 terraform-gcp/envs/prod 출력값 github_workload_identity_provider, github_deploy_service_account
+      - name: GCP 로그인 (OIDC)
+        uses: google-github-actions/auth@v2
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
-      - name: SSM 배포
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: WAS 배포
         run: |
-          aws ssm put-parameter --overwrite --name /sour/app/image --value "$IMAGE"
+          # WAS가 부팅·재배포 때 읽는 이미지 주소를 바꾼다
+          printf '%s' "$IMAGE" | gcloud secrets versions add "$APP_IMAGE_SECRET" --data-file=-
 
-          # WAS가 여러 대여도 한 대씩 배포한다 (--max-concurrency 1)
-          # - 서버마다 deploy.sh 뒤 health가 UP이 될 때까지 기다린 다음 끝나므로, 앞 서버가 뜬 뒤에 다음 서버를 내린다
-          # - 한 대라도 실패하면 남은 서버는 배포하지 않는다 (--max-errors 0). 남은 서버는 이전 이미지로 계속 돈다
-          COMMANDS=$(jq -n --arg port "$MANAGEMENT_PORT" '{commands: [
-            "set -euo pipefail",
-            "/opt/app/deploy.sh",
-            "for i in $(seq 1 60); do",
-            "  if curl -fsS -o /dev/null http://127.0.0.1:\($port)/actuator/health; then echo \"앱 기동 확인 (health UP)\"; exit 0; fi",
-            "  sleep 5",
-            "done",
-            "echo \"앱이 5분 안에 health UP이 되지 않았다. docker logs app 확인\" >&2",
-            "exit 1"
-          ]}')
-
-          CMD_ID=$(aws ssm send-command \
-            --document-name AWS-RunShellScript \
-            --targets Key=tag:Role,Values=was \
-            --max-concurrency 1 \
-            --max-errors 0 \
-            --comment "deploy $IMAGE" \
-            --parameters "$COMMANDS" \
-            --query Command.CommandId --output text)
-          echo "SSM 명령: $CMD_ID"
-
-          show_failures() {
-            aws ssm list-command-invocations --command-id "$CMD_ID" --details \
-              --query "CommandInvocations[?Status!='Success'].[InstanceId,Status,CommandPlugins[0].Output]" --output text
-          }
-
-          # 서버 한 대에 최대 약 6분 (이미지 받기 + 기동 5분). 전체는 최대 30분 기다린다
-          # 30초가 지나도 대상이 0대면 WAS가 꺼져 있거나 SSM 에이전트가 연결되지 않은 것이다
-          for i in $(seq 1 360); do
-            read -r STATUS TARGETS DONE <<< "$(aws ssm list-commands --command-id "$CMD_ID" \
-              --query 'Commands[0].[Status,TargetCount,CompletedCount]' --output text)"
-            case "$STATUS" in
-              Success)
-                if [ "$TARGETS" = "0" ]; then
-                  echo "배포 대상 WAS가 없다 (꺼져 있거나 SSM 미연결). WAS 상태를 확인한 뒤 Run workflow로 image_tag를 넣어 다시 배포한다"
-                  exit 1
-                fi
-                echo "배포 성공: WAS ${DONE}대"; exit 0 ;;
-              Failed|Cancelled|TimedOut)
-                echo "배포 실패 ($STATUS, 완료 ${DONE}/${TARGETS}대). 실패하거나 건너뛴 서버:"
-                show_failures
-                exit 1 ;;
-              *)
-                if [ "$i" -ge 6 ] && [ "$TARGETS" = "0" ]; then
-                  echo "배포 대상 WAS가 없다 (꺼져 있거나 SSM 미연결). WAS 상태를 확인한 뒤 Run workflow로 image_tag를 넣어 다시 배포한다"
-                  aws ssm cancel-command --command-id "$CMD_ID" >/dev/null 2>&1 || true
-                  exit 1
-                fi
-                if [ $((i % 6)) -eq 0 ]; then echo "진행 중: ${DONE}/${TARGETS}대 완료"; fi ;;
-            esac
-            sleep 5
-          done
-          echo "시간 초과 (30분)"
-          show_failures
-          exit 1
+          # IAP 터널로 WAS에 SSH(OS Login) 접속해 배포하고, health가 UP이 될 때까지 기다린다 (최대 5분)
+          # 실패하면 이전 이미지 컨테이너는 이미 내려가 있다. docker logs app을 보고 Run workflow로 image_tag를 넣어 다시 배포한다
+          gcloud compute ssh "$WAS_INSTANCE" \
+            --zone "$WAS_ZONE" \
+            --tunnel-through-iap \
+            --quiet \
+            --command "set -euo pipefail
+              sudo /opt/app/deploy.sh
+              for i in \$(seq 1 60); do
+                if curl -fsS -o /dev/null http://127.0.0.1:${MANAGEMENT_PORT}/actuator/health; then echo '앱 기동 확인 (health UP)'; exit 0; fi
+                sleep 5
+              done
+              echo '앱이 5분 안에 health UP이 되지 않았다. docker logs app 확인' >&2
+              exit 1"
