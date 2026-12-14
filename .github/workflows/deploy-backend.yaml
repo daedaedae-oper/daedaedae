@@ -31,11 +31,11 @@ permissions:
   id-token: write   # GCP OIDC 로그인 (Workload Identity Federation)
 
 env:
-  IMAGE_NAME: sour-backend
+  IMAGE_NAME: daedaedae-backend
   # terraform-gcp/envs/prod 출력값 was_instance, was_zone, app_image_secret와 같아야 한다
-  WAS_INSTANCE: sour-was
+  WAS_INSTANCE: daedaedae-was
   WAS_ZONE: asia-northeast3-a
-  APP_IMAGE_SECRET: sour-app-image
+  APP_IMAGE_SECRET: daedaedae-app-image
   # 앱의 management.server.port (Terraform app_management_port와 같아야 한다). 배포 뒤 health 확인에 쓴다
   MANAGEMENT_PORT: "8081"
 
