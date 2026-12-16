@@ -37,11 +37,15 @@
 | Infra | ![AWS](https://img.shields.io/badge/AWS-232F3E?logo=amazonwebservices&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white) ![Prometheus 3.5.0](https://img.shields.io/badge/Prometheus_3.5.0-E6522C?logo=prometheus&logoColor=white) ![Grafana 12.1.0](https://img.shields.io/badge/Grafana_12.1.0-F46800?logo=grafana&logoColor=white)                              |
 | Test | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?logo=testcontainers&logoColor=white) ![Floci 2.5.0](https://img.shields.io/badge/Floci_2.5.0-F79400?logo=testcontainers&logoColor=white)                                                                                                                                                                                                                                 |
 
-## 아키텍처
+## 2026.12.14 ~ 2027.02.18 아키텍처(GCP)
+
+<img src="docs/images/architecture3.png" width="700" alt="아키텍처3" />
+
+## 2026.11.11 ~ 2026.12.07 아키텍처(AWS)
 
 <img src="docs/images/architecture.png" width="700" alt="아키텍처" />
 
-## 실제 운영 아키텍처
+## 2027.02.19 ~ 아키텍처(Oracle Cloud)
 
 <img src="docs/images/architecture2.png" width="700" alt="아키텍처2" />
 
