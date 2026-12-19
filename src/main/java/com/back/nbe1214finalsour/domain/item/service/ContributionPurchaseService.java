@@ -37,8 +37,7 @@ public class ContributionPurchaseService {
                 .truncatedTo(ChronoUnit.MILLIS);
 
         // Redis 구매 Lua: 기여도 차감 + 효과 적용을 한 번에
-        PotionPurchaseOutcome outcome = this.redisPotionPurchaser.purchase(
-                userId, universityId, item.getId(), item.getPrice(), item.getMultiplier(), expiredAt, idempotencyKey);
+        PotionPurchaseOutcome outcome = this.redisPotionPurchaser.purchase(userId, universityId, item.getId(), item.getPrice(), item.getMultiplier(), expiredAt, idempotencyKey);
         if (outcome.code() == -1) {
             throw new BusinessException(ErrorCode.ITEM_NOT_ENOUGH_SCORE); // 잔여 기여도가 부족하다면 차감없이 400
         }
