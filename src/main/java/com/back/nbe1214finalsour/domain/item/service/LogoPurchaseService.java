@@ -15,6 +15,7 @@ import java.util.UUID;
 public class LogoPurchaseService {
 
     private final RedisLogoPurchaser redisLogoPurchaser;
+    private final LogoPurchaseTxService logoPurchaseTxService;
 
     public ItemPurchaseResult purchase(Long userId, Long universityId, Long departmentId, Item item, String logoImageUrl, UUID idempotencyKey){
         if (logoImageUrl == null || logoImageUrl.isBlank()) {
@@ -32,6 +33,13 @@ public class LogoPurchaseService {
 
         UserItem userItem = UserItem.ofLogo(userId, item, logoImageUrl);
 
+        // 아이템 구매 기록 저장 및 로고 변경 적용
+        try {
+            this.logoPurchaseTxService.recordUserItemAndApplyLogo(userItem, item, universityId, departmentId);
+        } catch (RuntimeException e){
+            // TODO: 기여도 복구 로직
+            throw e;
+        }
 
         return new ItemPurchaseResult(
                 userItem.getId(),
