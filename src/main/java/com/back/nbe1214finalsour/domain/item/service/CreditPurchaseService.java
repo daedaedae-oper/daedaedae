@@ -39,18 +39,24 @@ public class CreditPurchaseService {
             throw new BusinessException(ErrorCode.ITEM_LOGO_IMAGE_REQUIRED);
         }
 
+        // TODO: 삭제
         // 크레딧 차감 (조건부 UPDATE), 성공하면 차감 후 잔액
         long myCreditBalance = this.creditWallet.tryDeduct(userId, item.getPrice())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ITEM_NOT_ENOUGH_CREDIT));
 
+        // TODO: 기여도 차감 추가
+
+        // TODO: 로고 적용이랑 트렌젝션 묶기
         // 구매 이력 저장 (IDENTITY라 저장 후 같은 객체에 id가 채워짐)
         UserItem userItem = UserItem.ofLogo(userId, item, logoImageUrl);
         this.userItemRepository.save(userItem);
 
+        // TODO: 삭제
         // 크레딧 사용 내역 저장 (구매 이력과 연결)
         this.creditHistoryRepository.save(
                 CreditHistory.use(userId, userItem.getId(), item.getPrice(), myCreditBalance, idempotencyKey));
 
+        // TODO: 구매 이력 저장이랑 트렌젝션 묶기
         // 로고 적용: 아이템 종류에 따라 학교·학과·개인 로고를 덮어씀 (마지막 구매 기준, 커밋 시 변경 감지로 UPDATE)
         switch (item.getType()) {
             case LOGO_UNIVERSITY -> this.universityRepository.findById(universityId)
