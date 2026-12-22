@@ -59,7 +59,8 @@ public class ContributionPurchaseService {
                         userId, universityId, item.getPrice(), idempotencyKey, outcome.previousEffect());
             } catch (RuntimeException compensateFailure) {
                 e.addSuppressed(compensateFailure);
-                log.error("물약 구매 보상 실패: userId={}, idempotencyKey={}", userId, idempotencyKey, compensateFailure);
+                log.error("물약 구매 보상 실패: userId={}, universityId={}, price={}, idempotencyKey={}",
+                        userId, universityId, item.getPrice(), idempotencyKey, compensateFailure);
             }
             throw e;
         }
