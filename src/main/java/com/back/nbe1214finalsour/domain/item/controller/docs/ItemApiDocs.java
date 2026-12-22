@@ -58,7 +58,6 @@ public interface ItemApiDocs {
                     - `Idempotency-Key` 헤더 필수 (UUID). 구매 버튼을 누를 때마다 새로 만들고, \
                     같은 구매를 다시 보낼 때(네트워크 재시도 등)는 같은 값을 쓴다
                     - 물약: 본문 없이 요청한다. 정해진 시간 동안 클릭 점수에 배율이 붙고, 이미 적용 중인 효과는 덮어쓴다
-                    - 로고 변경권을 같은 키로 두 번 보내면, 남은 크레딧이 가격보다 적을 때는 409가 아니라 400 `ITEM_NOT_ENOUGH_CREDIT`가 먼저 난다. 어느 쪽이든 한 번만 결제된다
                     """)
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "구매 성공"),
