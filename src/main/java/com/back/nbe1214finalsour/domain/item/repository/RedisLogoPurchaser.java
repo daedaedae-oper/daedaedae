@@ -22,6 +22,8 @@ public class RedisLogoPurchaser {
     private static final RedisScript<Long> PURCHASE_SCRIPT =
             RedisScript.of(new ClassPathResource("redis/logo-purchase.lua"), Long.class);
 
+    private static final RedisScript<Long> COMPENSATE_SCRIPT =
+            RedisScript.of(new ClassPathResource("redis/logo-compensate.lua"), Long.class);
 
     private final StringRedisTemplate redisTemplate;
 
@@ -38,5 +40,15 @@ public class RedisLogoPurchaser {
                 String.valueOf(userId),
                 String.valueOf(price),
                 String.valueOf(DEDUPE_TTL_MILLIS));
+    }
+
+    public void compensate(Long userId, Long universityId, long price){
+        redisTemplate.execute(
+                COMPENSATE_SCRIPT,
+                List.of(
+                        RedisKey.RANK_USER.of(universityId),
+                        RedisKey.DIRTY_USER.of()),
+                String.valueOf(userId),
+                String.valueOf(price));
     }
 }
