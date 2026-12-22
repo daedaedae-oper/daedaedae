@@ -93,14 +93,11 @@ function HistoryPages({ userId }: { userId: number }) {
 }
 
 function HistoryRow({ row }: { row: PurchaseHistoryItem }) {
-  let unit = '· 결제 수단 확인 불가';
-  if (row.item?.payType === 'CONTRIBUTION') unit = '점 (기여도)';
-  else if (row.item?.payType === 'CREDIT') unit = '크레딧';
   return (
     <li data-testid="purchase-history-row" className="rpg-box p-3 bg-[#fdf5df] border-2 border-[#261608] shadow-[2px_2px_0px_#261608] text-[11px] break-words">
       <h2 className="text-xs font-black mb-2">{row.item?.name ?? '상품 정보 없음'}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1">
-        <dt>결제 금액</dt><dd>{row.price.toLocaleString()} {unit}</dd>
+        <dt>사용 기여도</dt><dd>{row.price.toLocaleString()}점</dd>
         <dt>구매 시각</dt><dd><time dateTime={row.createdAt}>{dateFormat.format(new Date(row.createdAt))}</time></dd>
         <dt>만료 시각</dt><dd>{row.expiredAt === null ? '만료일 없음' : <time dateTime={row.expiredAt}>{dateFormat.format(new Date(row.expiredAt))}</time>}</dd>
       </dl>

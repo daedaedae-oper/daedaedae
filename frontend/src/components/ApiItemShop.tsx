@@ -1,21 +1,20 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { LockKeyhole, Package } from 'lucide-react';
-import type { ShopItem } from '../api/items';
+import { isLogoItem, type ShopItem } from '../api/items';
 import { drinkArt, logoArt } from '../data/campusItemArt.ts';
 import type { ItemShopView } from '../hooks/useItemShop';
 import { ActiveItemEffect } from './ActiveItemEffect';
 import { CampusItemSprite } from './CampusItemArt.tsx';
 
-/** 기여도 물약과 크레딧 로고 변경권만 판다. 둘 다 같은 구매 API를 쓴다 */
-const LOGO_TYPES: ReadonlySet<ShopItem['type']> = new Set(['LOGO_UNIVERSITY', 'LOGO_DEPARTMENT', 'LOGO_PROFILE']);
-const supported = (item: ShopItem) => (item.payType === 'CONTRIBUTION' && item.type === 'MULTIPLIER')
-  || (item.payType === 'CREDIT' && LOGO_TYPES.has(item.type));
+/** 물약과 로고 변경권만 판다. 둘 다 기여도로 사고 같은 구매 API를 쓴다 */
+const supported = (item: ShopItem) => item.type === 'MULTIPLIER' || isLogoItem(item);
 
-function PurchaseDialog({ item, shop, onClose, onOpenCreditCharge }: { item: ShopItem; shop: ItemShopView; onClose: () => void; onOpenCreditCharge?: () => void }) {
+function PurchaseDialog({ item, shop, onClose }: { item: ShopItem; shop: ItemShopView; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const helpId = useId();
+  const fileId = useId();
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -23,7 +22,7 @@ function PurchaseDialog({ item, shop, onClose, onOpenCreditCharge }: { item: Sho
     return () => dialog.close();
   }, []);
   const reason = shop.disabledReason(item);
-  const logo = item.payType === 'CREDIT';
+  const logo = isLogoItem(item);
   // 로고 상품은 고른 이미지를 함께 보낸다 (PNG·JPG·WEBP, 5MB 이하는 서버가 검사한다)
   const [logoImage, setLogoImage] = useState<File | null>(null);
   // 고른 이미지 미리보기. 서버에 보내지 않고 브라우저 임시 주소로 보여 주며, 바뀌거나 창이 닫히면 주소를 해제한다
@@ -39,28 +38,30 @@ function PurchaseDialog({ item, shop, onClose, onOpenCreditCharge }: { item: Sho
     <dialog ref={ref} aria-labelledby={titleId} aria-describedby={helpId} onClose={onClose} className="item-purchase-dialog rpg-box p-4 bg-[#fffbeb] text-[#261608] font-pixel">
       <h2 id={titleId} className="text-sm font-black">구매 확인 · {item.name}</h2>
       <p className="mt-2 text-xs">{item.content}</p>
-      {item.payType === 'CREDIT'
-        ? <p id={helpId} className="my-3 text-xs font-bold">비용 {item.price.toLocaleString('ko-KR')} 크레딧.</p>
-        : <p id={helpId} className="my-3 text-xs font-bold">
-          비용 {item.price.toLocaleString('ko-KR')}점 · 보유 기여도 {shop.balance?.toLocaleString('ko-KR') ?? '—'}점.
-          {shop.balance !== null && shop.balance >= item.price && ` 구매 후 ${(shop.balance - item.price).toLocaleString('ko-KR')}점.`}
-          {' '}기존 효과는 교체되며 클리커 레벨과 학교·학과 점수는 유지됩니다.
-        </p>}
-      {logo && <label className="block text-xs font-bold mb-3">로고 이미지
-        <input type="file" accept="image/png,image/jpeg,image/webp" className="block mt-1 text-xs"
+      <p id={helpId} className="my-3 text-xs font-bold">
+        비용 {item.price.toLocaleString('ko-KR')}점 · 보유 기여도 {shop.balance?.toLocaleString('ko-KR') ?? '—'}점.
+        {shop.balance !== null && shop.balance >= item.price && ` 구매 후 ${(shop.balance - item.price).toLocaleString('ko-KR')}점.`}
+        {' '}{logo ? '기존 로고는 교체되며' : '기존 효과는 교체되며'} 클리커 레벨과 학교·학과 점수는 유지됩니다.
+      </p>
+      {logo && <div className="mb-3 text-xs">
+        <p id={`${fileId}-title`} className="font-bold">로고 이미지</p>
+        {/* 브라우저 기본 파일 입력칸은 버튼처럼 보이지 않아 숨기고, 연결된 label을 버튼 모양으로 보여 준다. 키보드로는 입력칸이 초점을 받는다 */}
+        <input id={fileId} type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby={`${fileId}-title ${fileId}-button`} className="peer sr-only"
           onChange={(event) => setLogoImage(event.target.files?.[0] ?? null)} />
-      </label>}
+        <label id={`${fileId}-button`} htmlFor={fileId} className="pixel-plaque plaque-yellow mt-1 min-h-12 w-full px-3 flex items-center justify-center font-bold cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0284c7]">
+          {logoImage ? '다른 파일 찾기' : '파일 찾기'}
+        </label>
+        <p className="mt-2 break-all">{logoImage ? logoImage.name : 'PNG·JPG·WEBP, 5MB 이하'}</p>
+      </div>}
       {previewUrl && <img src={previewUrl} alt="고른 로고 미리보기" className="w-16 h-16 object-contain border-2 border-[#261608] bg-white mb-3" />}
       {reason && <p role="status" className="text-xs mb-2">{reason}</p>}
       {shop.error && <p role="alert" className="text-xs text-[#b91c1c] mb-2">{shop.error}</p>}
-      {logo && shop.creditShortage && onOpenCreditCharge && <button type="button" onClick={onOpenCreditCharge}
-        className="pixel-plaque plaque-yellow min-h-12 px-3 mb-2 text-xs font-bold cursor-pointer">크레딧 충전</button>}
       {shop.reconcile && <button type="button" onClick={shop.reconcile} className="pixel-plaque plaque-yellow min-h-12 px-3 mb-2 text-xs font-bold cursor-pointer">구매 결과 서버 확인</button>}
       <div className="grid grid-cols-2 gap-2">
         <form method="dialog"><button ref={cancelRef} type="submit" className="pixel-plaque plaque-parchment min-h-12 w-full px-2 text-xs font-bold cursor-pointer">취소</button></form>
         <form method="post" action={`/api/v1/items/${item.id}/purchase`} onSubmit={submit} aria-busy={shop.pending}>
           <button type="submit" disabled={reason !== null || (logo && !logoImage)} className="pixel-plaque plaque-green min-h-12 w-full px-2 text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-            {shop.pending ? '요청 중…' : logo ? `${item.price.toLocaleString('ko-KR')} 크레딧으로 구매` : `${item.price.toLocaleString('ko-KR')}점 구매 및 사용`}
+            {shop.pending ? '요청 중…' : logo ? `${item.price.toLocaleString('ko-KR')}점으로 구매` : `${item.price.toLocaleString('ko-KR')}점 구매 및 사용`}
           </button>
         </form>
       </div>
@@ -70,10 +71,8 @@ function PurchaseDialog({ item, shop, onClose, onOpenCreditCharge }: { item: Sho
 }
 
 /** API-only shelf. The existing mock shelf and image-change preview remain untouched in mock mode. */
-export function ApiItemShop({ shop, onConfirmationChange, onOpenCreditCharge }: {
+export function ApiItemShop({ shop, onConfirmationChange }: {
   shop: ItemShopView; onConfirmationChange?: (confirming: boolean) => void;
-  /** 로고 구매가 크레딧 부족으로 거절되면 구매 창에서 충전 화면으로 보낸다 (상점 헤더의 크레딧 충전과 같음) */
-  onOpenCreditCharge?: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selected = shop.items.find((item) => item.id === selectedId) ?? null;
@@ -119,14 +118,14 @@ export function ApiItemShop({ shop, onConfirmationChange, onOpenCreditCharge }: 
               </span>
             </span>
             <span className="contents game-shelf-api-details">
-              <span className="block text-[10px] font-bold">{item.price.toLocaleString('ko-KR')}{item.payType === 'CREDIT' ? ' 크레딧' : '점'}</span>
+              <span className="block text-[10px] font-bold">{item.price.toLocaleString('ko-KR')}점</span>
               {item.durationSeconds !== null && <span className="block text-[10px]">지속 {item.durationSeconds}초</span>}
               {unavailable && <span className="block text-[10px]">지원 준비 중</span>}
             </span>
           </button>;
         })}
       </div>
-      {selected && <PurchaseDialog item={selected} shop={shop} onClose={() => setSelectedId(null)} onOpenCreditCharge={onOpenCreditCharge} />}
+      {selected && <PurchaseDialog item={selected} shop={shop} onClose={() => setSelectedId(null)} />}
     </section>
   );
 }

@@ -144,9 +144,6 @@ def run(browser, url, width, visiting, out):
             assert group_rect['y'] >= heading_rect['y'] + heading_rect['height'], (group_rect, heading_rect)
         if width == 1440:
             assert heading_rect['x'] + heading_rect['width'] <= group_rect['x'], (heading_rect, group_rect)
-            credit_rect = shop.get_by_text('보유 크레딧 0', exact=True).bounding_box()
-            assert credit_rect is not None
-            assert abs((credit_rect['x'] + credit_rect['width']) - (button_rect['x'] + button_rect['width'])) <= 2, (credit_rect, button_rect)
         if not visiting:
             shop.locator('header').screenshot(path=str(out / f'pi-4b-{width}-shop-header.png'))
         tab_to(page, history_button)

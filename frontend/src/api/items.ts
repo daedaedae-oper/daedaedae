@@ -2,9 +2,9 @@ import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { useApiClient } from './ApiProvider';
 import type { ApiClient } from './client';
 
-/** ItemType.java / PayType.java. Credit products stay disabled until payments are integrated. */
+/** ItemType.java / PayType.java. */
 export type ItemType = 'MULTIPLIER' | 'LOGO_UNIVERSITY' | 'LOGO_DEPARTMENT' | 'LOGO_PROFILE';
-export type PayType = 'CONTRIBUTION' | 'CREDIT';
+export type PayType = 'CONTRIBUTION';
 export interface ShopItem {
   id: number;
   name: string;
@@ -20,7 +20,6 @@ export interface ItemPurchaseResponse {
   price: number;
   expiredAt: string | null;
   myContribScore: number;
-  myCreditBalance: number;
 }
 /** PurchaseHistoryResponse.java. Missing catalog entries and permanent items are nullable. */
 export interface PurchaseHistoryItem {
@@ -44,6 +43,9 @@ export interface ActiveItemEffect {
   expiredAt: string;
   remainingSeconds: number;
 }
+/** 로고 변경권(학교·학과·개인). 물약과 같은 기여도로 사지만 이미지를 함께 보내고 효과가 없다 */
+const LOGO_TYPES: ReadonlySet<ItemType> = new Set(['LOGO_UNIVERSITY', 'LOGO_DEPARTMENT', 'LOGO_PROFILE']);
+export const isLogoItem = (item: Pick<ShopItem, 'type'>): boolean => LOGO_TYPES.has(item.type);
 export interface EffectSnapshot { effect: ActiveItemEffect | null; receivedAt: number }
 export const itemKeys = {
   catalog: ['items', 'catalog'] as const,
@@ -63,8 +65,7 @@ export function getActiveItemEffect(client: ApiClient, signal?: AbortSignal): Pr
 export function getPurchaseHistory(client: ApiClient, page = 0, signal?: AbortSignal): Promise<PurchaseHistoryResponse> {
   return client.get('/items/me/history', { query: { page, size: 20 }, signal });
 }
-/** Contribution potions only. No body or multipart; token reissue retries use the same key. */
-/** 물약은 본문 없이, 로고 상품은 고른 이미지를 multipart의 logoImage 파트로 보낸다 (ItemController, 같은 구매 API) */
+/** 토큰을 다시 받아 재전송할 때도 같은 멱등 키를 쓴다. 물약은 본문 없이, 로고 상품은 고른 이미지를 multipart의 logoImage 파트로 보낸다 (ItemController, 같은 구매 API) */
 export function purchaseItem(client: ApiClient, itemId: number, idempotencyKey: string, signal?: AbortSignal, logoImage?: Blob): Promise<ItemPurchaseResponse> {
   let body: FormData | undefined;
   if (logoImage) {

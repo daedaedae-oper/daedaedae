@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 PROFILE = {'id': 501, 'nickname': '검증 학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
            'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
            'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-           'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+           'totalContribScore': 1000, 'totalAttackScore': 0}
 RANKS = [{'rank': i + 1, 'universityId': 100 + i, 'name': f'테스트대학교{i + 1}', 'logoUrl': None,
           'totalScore': 100000 - i * 997, 'rankChange': 0} for i in range(30)]
 ITEMS = [{'id': i + 1, 'name': f'검증 음료 {i + 1}', 'content': '검증용 효과', 'type': 'MULTIPLIER',

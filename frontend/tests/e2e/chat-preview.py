@@ -13,7 +13,7 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 PROFILE = {'id': 501, 'nickname': '검증 학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
            'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
            'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-           'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+           'totalContribScore': 1000, 'totalAttackScore': 0}
 
 
 def msg(number, text):

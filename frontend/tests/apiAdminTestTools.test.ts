@@ -51,7 +51,7 @@ const ok = (data: unknown) => new Response(JSON.stringify({ code: 'SUCCESS', mes
 const ADMIN: MyInfo = {
   id: 1, nickname: '운영자', email: 'admin@hanyang.ac.kr', role: 'ADMIN', status: 'ACTIVE', profileImageUrl: null,
   university: { id: SCHOOL_ID.hanyang, name: '한양대학교', logoUrl: null }, department: { id: 11, name: '컴퓨터소프트웨어학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0,
 };
 const CLICK_RESPONSE = {
   acceptedClicks: 1, earnedScore: 1, multiplier: 1, myContribScore: 1, university: { id: SCHOOL_ID.hanyang, totalScore: 1, rank: 1, logoUrl: '' },

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AlertTriangle, Award, Check, Coins, History, ReceiptText, Store, X } from 'lucide-react';
+import { AlertTriangle, Award, Check, ReceiptText, Store, X } from 'lucide-react';
 import { soundManager } from '../utils/sound';
 import { BottomNav, NavTab } from './BottomNav';
 import { type MockStoreItem } from '../data/gameRules';
@@ -14,8 +14,6 @@ interface ShopScreenPhoneProps {
   embedded?: boolean;
   onConfirmationChange?: (confirming: boolean) => void;
   onOpenPurchaseHistory?: () => void;
-  onOpenCreditCharge?: () => void;
-  onOpenCreditHistory?: () => void;
   onNavigateTab: (tab: NavTab) => void;
 }
 
@@ -32,7 +30,6 @@ function ShopFrame({ embedded, children }: { embedded: boolean; children: React.
 export function ShopScreenPhone(props: ShopScreenPhoneProps) {
   const shop = useItemShop();
   if (!shop) return <MockShopScreenPhone {...props} />;
-  const hasActions = Boolean(props.onOpenCreditCharge || props.onOpenCreditHistory || props.onOpenPurchaseHistory);
   return (
     <ShopFrame embedded={props.embedded ?? false}>
       <header className="flex flex-wrap items-center justify-between gap-2 border-b-3 border-[#261608] bg-[#8b5327] px-3 py-2 font-pixel text-[#fef3c7]">
@@ -40,26 +37,17 @@ export function ShopScreenPhone(props: ShopScreenPhoneProps) {
         <div className="ml-auto flex max-w-full flex-col items-end gap-2">
           <div className="flex flex-wrap items-center justify-end gap-2">
             <p className="inline-flex items-center gap-1 border-2 border-[#261608] bg-[#fdf5df] px-2 py-1 text-xs font-bold text-[#261608]"><Award aria-hidden="true" className="size-4 shrink-0" />보유 기여도 {shop.balance?.toLocaleString('ko-KR') ?? '—'}점</p>
-            <p className="inline-flex items-center gap-1 border-2 border-[#261608] bg-[#fdf5df] px-2 py-1 text-xs font-bold text-[#261608]"><Coins aria-hidden="true" className="size-4 shrink-0" />보유 크레딧 {shop.creditBalance?.toLocaleString('ko-KR') ?? '—'}</p>
           </div>
-          {hasActions && <div className="flex flex-wrap items-center justify-end gap-2">
-            {props.onOpenCreditCharge && <button type="button" onClick={props.onOpenCreditCharge}
-              className="pixel-plaque plaque-parchment min-h-11 min-w-11 px-3 py-2 inline-flex items-center gap-1 text-xs font-bold cursor-pointer">
-              <Coins aria-hidden="true" className="size-4 shrink-0" />크레딧 충전
-            </button>}
-            {props.onOpenCreditHistory && <button type="button" onClick={props.onOpenCreditHistory}
-              className="pixel-plaque plaque-parchment min-h-11 min-w-11 px-3 py-2 inline-flex items-center gap-1 text-xs font-bold cursor-pointer">
-              <History aria-hidden="true" className="size-4 shrink-0" />크레딧 내역
-            </button>}
-            {props.onOpenPurchaseHistory && <button type="button" onClick={props.onOpenPurchaseHistory}
+          {props.onOpenPurchaseHistory && <div className="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" onClick={props.onOpenPurchaseHistory}
               className="pixel-plaque plaque-parchment min-h-11 min-w-11 px-3 py-2 inline-flex items-center gap-1 text-xs font-bold cursor-pointer">
               <ReceiptText aria-hidden="true" className="size-4 shrink-0" />구매 내역
-            </button>}
+            </button>
           </div>}
         </div>
       </header>
       <div className="dither-wood bg-[#6e3d16] p-2.5">
-        <ApiItemShop shop={shop} onConfirmationChange={props.onConfirmationChange} onOpenCreditCharge={props.onOpenCreditCharge} />
+        <ApiItemShop shop={shop} onConfirmationChange={props.onConfirmationChange} />
       </div>
     </ShopFrame>
   );

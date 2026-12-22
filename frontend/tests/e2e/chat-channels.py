@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 PROFILE = {'id': 501, 'nickname': '검증 학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
            'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
            'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-           'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+           'totalContribScore': 1000, 'totalAttackScore': 0}
 ALLIANCE = {'id': 25, 'name': '테스트 연합', 'status': 'ACTIVE', 'durationHours': 24,
             'expiredAt': '2099-01-01T00:00:00Z', 'totalScore': 0}
 CREATE, SEARCH = '연합 만들기', '가입할 연합 찾기'

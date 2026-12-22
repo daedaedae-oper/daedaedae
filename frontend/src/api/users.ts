@@ -24,11 +24,9 @@ export interface MyInfo {
   clicker: { level: number; clickPower: number; nextLevelRequiredScore: number | null };
   totalContribScore: number;
   totalAttackScore: number;
-  /** 보유 크레딧. 원본은 DB의 `users.credit_balance`. */
-  creditBalance: number;
 }
 
-/** 공개 프로필에는 이메일, 역할, 상태, 크레딧과 다음 레벨 점수가 없다. */
+/** 공개 프로필에는 이메일, 역할, 상태와 다음 레벨 점수가 없다. */
 export interface UserProfile {
   id: number;
   nickname: string;

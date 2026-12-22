@@ -46,7 +46,7 @@ after(() => { assets.deregister(); dom.window.close(); });
 const ME: MyInfo = {
   id: 10, nickname: '공격학생', email: 'attack@hanyang.ac.kr', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: SCHOOL_ID.hanyang, name: '한양대학교', logoUrl: null }, department: { id: 7, name: '국악과' },
-  clicker: { level: 1, clickPower: 10, nextLevelRequiredScore: 100 }, totalContribScore: 100, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 10, nextLevelRequiredScore: 100 }, totalContribScore: 100, totalAttackScore: 0,
 };
 const DETAIL: UniversityDetail = { id: SCHOOL_ID.pusan, name: '부산대학교', logoUrl: null, totalScore: 1000, rank: 2, memberCount: 42,
   topDepartments: [], topContributors: [], isMyUniversity: false, isMyAlly: false, rankChange: null };

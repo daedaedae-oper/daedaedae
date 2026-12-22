@@ -24,17 +24,17 @@ const drinks = new Map([
   ['밤샘 각성제', new URL('../assets/campus-items/moon-vial.svg', import.meta.url).href],
 ]);
 
-export function drinkArt(item: Pick<ShopItem, 'name' | 'type' | 'payType'>): string | undefined {
-  return item.type === 'MULTIPLIER' && item.payType === 'CONTRIBUTION' ? drinks.get(item.name) : undefined;
+export function drinkArt(item: Pick<ShopItem, 'name' | 'type'>): string | undefined {
+  return item.type === 'MULTIPLIER' ? drinks.get(item.name) : undefined;
 }
 
-// V24 seeds one credit product per logo type, so the type picks the art even if the name changes.
+// V24 seeds one product per logo type, so the type picks the art even if the name changes.
 const logos = new Map<ItemType, string>([
   ['LOGO_UNIVERSITY', new URL('../assets/campus-items/logo-university.svg', import.meta.url).href],
   ['LOGO_DEPARTMENT', new URL('../assets/campus-items/logo-department.svg', import.meta.url).href],
   ['LOGO_PROFILE', new URL('../assets/campus-items/logo-profile.svg', import.meta.url).href],
 ]);
 
-export function logoArt(item: Pick<ShopItem, 'type' | 'payType'>): string | undefined {
-  return item.payType === 'CREDIT' ? logos.get(item.type) : undefined;
+export function logoArt(item: Pick<ShopItem, 'type'>): string | undefined {
+  return logos.get(item.type);
 }

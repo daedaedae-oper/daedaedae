@@ -31,7 +31,7 @@ after(() => { assets.deregister(); dom.window.close(); });
 const noop = () => undefined;
 const profile = { id: 1, nickname: '관리자', email: 'admin@example.test', role: 'ADMIN', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 1, name: '대학', logoUrl: null }, department: { id: 1, name: '학과' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0 };
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0 };
 const item = { supportId: 7, title: '문의 일곱', content: '내용', recipientEmail: 'user@example.test', isMember: true,
   status: 'RECEIVED', createdAt: '2026-01-01T00:00:00Z', attachFileUrl: null, answer: null };
 function mount(ui: React.ReactElement, signedIn = false) {

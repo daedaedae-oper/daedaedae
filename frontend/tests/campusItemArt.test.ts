@@ -27,25 +27,23 @@ test('V16 음료 이름과 판매 유형으로만 그림을 매핑하고 모르�
   assert.deepEqual(names, Object.keys(expectedDrinks));
   for (const [name, file] of Object.entries(expectedDrinks)) {
     assert.equal(filename(drinkArt({ name, ...contributionDrink })), file);
-    assert.equal(drinkArt({ name, ...contributionDrink, payType: 'CREDIT' }), undefined);
     assert.equal(drinkArt({ name, ...contributionDrink, type: 'LOGO_PROFILE' }), undefined);
   }
   for (const name of ['서버 새 음료', 'constructor', '__proto__']) assert.equal(drinkArt({ name, ...contributionDrink }), undefined);
 });
 
-test('로고 변경권은 V24 유형과 크레딧 결제로만 그림을 고르고 다른 조합은 그림을 추측하지 않는다', () => {
+test('로고 변경권은 V24 유형으로 그림을 고르고 물약에는 로고 그림을 쓰지 않는다', () => {
   // given
   const v24 = readFileSync(new URL('../../src/main/resources/db/migration/V24__seed_logo_items.sql', import.meta.url), 'utf8');
   const types = [...v24.matchAll(/'(LOGO_[A-Z]+)',\s*'CREDIT'/g)].map((match) => match[1]);
 
   // when
-  const arts = Object.keys(expectedLogos).map((type) => logoArt({ type: type as ItemType, payType: 'CREDIT' }));
+  const arts = Object.keys(expectedLogos).map((type) => logoArt({ type: type as ItemType }));
 
   // then
   assert.deepEqual(types, Object.keys(expectedLogos));
   assert.deepEqual(arts.map(filename), Object.values(expectedLogos));
-  for (const type of Object.keys(expectedLogos)) assert.equal(logoArt({ type: type as ItemType, payType: 'CONTRIBUTION' }), undefined);
-  assert.equal(logoArt({ type: 'MULTIPLIER', payType: 'CREDIT' }), undefined);
+  assert.equal(logoArt({ type: 'MULTIPLIER' }), undefined);
 });
 
 test('최종 16종 모두 출처에 기록되고 클리커의 테두리 실루엣은 서로 다르다', () => {
