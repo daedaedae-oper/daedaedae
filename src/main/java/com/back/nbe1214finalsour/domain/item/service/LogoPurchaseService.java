@@ -6,10 +6,12 @@ import com.back.nbe1214finalsour.domain.userItem.entity.UserItem;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LogoPurchaseService {
@@ -37,7 +39,15 @@ public class LogoPurchaseService {
         try {
             this.logoPurchaseTxService.recordUserItemAndApplyLogo(userItem, item, universityId, departmentId);
         } catch (RuntimeException e){
-            // TODO: 기여도 복구 로직
+            try{
+                this.redisLogoPurchaser.compensate(
+                        userId, universityId, item.getPrice()
+                );
+            } catch (RuntimeException compensateFailure){
+                e.addSuppressed(compensateFailure);
+                log.error("로고 구매 보상 실패: userId={}, universityId={}, price={}, idempotencyKey={}",
+                        userId, universityId, item.getPrice(), idempotencyKey, compensateFailure);
+            }
             throw e;
         }
 
