@@ -1,6 +1,5 @@
 package com.back.nbe1214finalsour.domain.item.service;
 
-import com.back.nbe1214finalsour.domain.credit.repository.CreditWallet;
 import com.back.nbe1214finalsour.domain.item.entity.Item;
 import com.back.nbe1214finalsour.domain.item.repository.PotionPurchaseOutcome;
 import com.back.nbe1214finalsour.domain.item.repository.RedisPotionPurchaser;
@@ -23,7 +22,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ContributionPurchaseService {
 
-    private final CreditWallet creditWallet;
     private final RedisPotionPurchaser redisPotionPurchaser;
     private final PotionPurchaseRecorder potionPurchaseRecorder;
     private final Clock clock;
@@ -65,14 +63,13 @@ public class ContributionPurchaseService {
             throw e;
         }
 
-        // 기여도 아이템이라 크레딧은 차감되지 않은 현재 값
+
         return new ItemPurchaseResult(
                 saved.getId(),
                 item,
                 saved.getPrice(),
                 saved.getExpiredAt(),
-                myContribScore,
-                this.creditWallet.findBalance(userId)
+                myContribScore
         );
     }
 }

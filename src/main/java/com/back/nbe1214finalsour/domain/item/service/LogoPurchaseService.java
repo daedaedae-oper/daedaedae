@@ -56,8 +56,7 @@ public class LogoPurchaseService {
                 item,
                 userItem.getPrice(),
                 userItem.getExpiredAt(),
-                outcome,
-                0
+                outcome
         );
     }
 }
