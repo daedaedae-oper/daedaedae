@@ -41,7 +41,7 @@ public class LogoPurchaseService {
         } catch (RuntimeException e){
             try{
                 this.redisLogoPurchaser.compensate(
-                        userId, universityId, item.getPrice()
+                        userId, universityId, item.getPrice(), idempotencyKey
                 );
             } catch (RuntimeException compensateFailure){
                 e.addSuppressed(compensateFailure);

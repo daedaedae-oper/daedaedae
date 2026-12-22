@@ -42,12 +42,13 @@ public class RedisLogoPurchaser {
                 String.valueOf(DEDUPE_TTL_MILLIS));
     }
 
-    public void compensate(Long userId, Long universityId, long price){
+    public void compensate(Long userId, Long universityId, long price, UUID idempotencyKey){
         redisTemplate.execute(
                 COMPENSATE_SCRIPT,
                 List.of(
                         RedisKey.RANK_USER.of(universityId),
-                        RedisKey.DIRTY_USER.of()),
+                        RedisKey.DIRTY_USER.of(),
+                        RedisKey.PURCHASE_DEDUPE.of(userId, idempotencyKey)),
                 String.valueOf(userId),
                 String.valueOf(price));
     }
