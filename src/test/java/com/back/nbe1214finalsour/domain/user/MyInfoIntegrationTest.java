@@ -82,7 +82,7 @@ class MyInfoIntegrationTest {
         user = userRepository.saveAndFlush(User.create(universityId, departmentId, "내정보왕", EMAIL,
                 emailHasher.hash(EMAIL), "{noop}unused", OffsetDateTime.now()));
         jdbcTemplate.update("""
-                UPDATE users SET total_contrib_score = 500, total_attack_score = 7, credit_balance = 1100,
+                UPDATE users SET total_contrib_score = 500, total_attack_score = 7,
                                  logo_url = 'https://cdn.test/users/profile.png'
                 WHERE id = ?
                 """, user.getId());
@@ -121,8 +121,7 @@ class MyInfoIntegrationTest {
                 .andExpect(jsonPath("$.data.clicker.clickPower").value(10))
                 .andExpect(jsonPath("$.data.clicker.nextLevelRequiredScore").value(60000))
                 .andExpect(jsonPath("$.data.totalContribScore").value(500))
-                .andExpect(jsonPath("$.data.totalAttackScore").value(7))
-                .andExpect(jsonPath("$.data.creditBalance").value(1100));
+                .andExpect(jsonPath("$.data.totalAttackScore").value(7));
     }
 
     @Test

@@ -31,7 +31,7 @@ public class ItemResponseTest {
     @Test
     @DisplayName("로고 변경권은 영구라 durationSeconds가 null")
     void fromLogo() {
-        Item item = new Item(2L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CREDIT, 3900L, null, null);
+        Item item = new Item(2L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CONTRIBUTION, 3900L, null, null);
 
         ItemResponse response = new ItemResponse(item);
 

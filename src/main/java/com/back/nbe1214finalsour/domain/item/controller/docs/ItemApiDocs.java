@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** {@link com.back.nbe1214finalsour.domain.item.controller.ItemController}의 API 문서. */
-@Tag(name = "아이템", description = "상점 아이템 조회와 구매 (물약은 기여도, 로고 변경권은 크레딧)")
+@Tag(name = "아이템", description = "상점 아이템 조회와 구매 (물약과 로고 변경권 모두 기여도)")
 public interface ItemApiDocs {
 
     @Operation(
@@ -53,12 +53,11 @@ public interface ItemApiDocs {
     @Operation(
             summary = "아이템 구매",
             description = """
-                    아이템을 산다. 물약은 기여도, 로고 변경권은 크레딧으로 결제한다.
+                    아이템을 산다. 물약과 로고 변경권 모두 기여도로 산다.
 
                     - `Idempotency-Key` 헤더 필수 (UUID). 구매 버튼을 누를 때마다 새로 만들고, \
                     같은 구매를 다시 보낼 때(네트워크 재시도 등)는 같은 값을 쓴다
                     - 물약: 본문 없이 요청한다. 정해진 시간 동안 클릭 점수에 배율이 붙고, 이미 적용 중인 효과는 덮어쓴다
-                    - 로고 변경권: multipart의 `logoImage` 파트로 이미지(5MB 이하, PNG·JPG·WEBP)를 보낸다. 구매하면 학교·학과·프로필 로고가 바로 바뀐다
                     - 로고 변경권을 같은 키로 두 번 보내면, 남은 크레딧이 가격보다 적을 때는 409가 아니라 400 `ITEM_NOT_ENOUGH_CREDIT`가 먼저 난다. 어느 쪽이든 한 번만 결제된다
                     """)
     @ApiResponses({

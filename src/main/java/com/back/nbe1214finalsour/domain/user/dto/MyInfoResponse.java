@@ -11,7 +11,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param profileImageUrl  프로필 이미지 ({@code users.logo_url}). 없으면 {@code null}
  * @param totalContribScore 기여도. Redis 실시간 값, 없으면 DB 값
  * @param totalAttackScore 공격 점수. Redis 실시간 값, 없으면 DB 값
- * @param creditBalance 보유 크레딧
  */
 public record MyInfoResponse(
         @Schema(description = "회원 ID", example = "1")
@@ -35,9 +34,7 @@ public record MyInfoResponse(
         @Schema(description = "총 기여도", example = "100")
         long totalContribScore,
         @Schema(description = "총 공격 점수", example = "20")
-        long totalAttackScore,
-        @Schema(description = "보유 크레딧", example = "1100")
-        long creditBalance) {
+        long totalAttackScore) {
 
     /** @param logoUrl 학교 로고 ({@code university.logo_url}). 없으면 {@code null} */
     public record UniversityInfo(

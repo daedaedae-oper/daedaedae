@@ -9,10 +9,10 @@ import com.back.nbe1214finalsour.domain.university.entity.University;
 import com.back.nbe1214finalsour.domain.university.repository.DepartmentRepository;
 import com.back.nbe1214finalsour.domain.university.repository.UniversityRepository;
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse;
-import com.back.nbe1214finalsour.domain.user.dto.UserProfileResponse;
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse.ClickerInfo;
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse.DepartmentInfo;
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse.UniversityInfo;
+import com.back.nbe1214finalsour.domain.user.dto.UserProfileResponse;
 import com.back.nbe1214finalsour.domain.user.entity.User;
 import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.event.PasswordChangedEvent;
@@ -21,14 +21,15 @@ import com.back.nbe1214finalsour.domain.user.repository.UserRepository;
 import com.back.nbe1214finalsour.domain.user.repository.UserScoreCache;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
-import java.time.Clock;
-import java.time.OffsetDateTime;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -94,8 +95,7 @@ public class UserService {
                 new DepartmentInfo(department.getId(), department.getName()),
                 clickerInfo(userClickerLevelCache.find(userId).orElse(user.getClickerId())),
                 contribScore,
-                attackScore,
-                user.getCreditBalance());
+                attackScore);
     }
 
     /**
@@ -154,7 +154,7 @@ public class UserService {
 
     /**
      * 프로필 수정 (추가 명세 §3-1). 닉네임이 {@code null}이면 그대로 둔다.
-     * 프로필 이미지는 바꾸지 않는다. 개인 로고 변경권 구매({@code CreditPurchaseService})로만 바꾼다 (SCRUM-105).
+     * 프로필 이미지는 바꾸지 않는다. 개인 로고 변경권 구매({@code LogoPurchaseTxService})로만 바꾼다 (SCRUM-105).
      * 정지·차단 회원도 바꿀 수 있다 (정지는 로그인 때만 막는 기준, 비밀번호 변경과 같음).
      *
      * <p>닉네임 중복 검사를 동시에 통과한 요청은 flush 때 {@code uk_users_nickname_ci}에 막히고,

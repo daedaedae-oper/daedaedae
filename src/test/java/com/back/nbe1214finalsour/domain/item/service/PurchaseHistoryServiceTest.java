@@ -30,7 +30,7 @@ public class PurchaseHistoryServiceTest {
             new Item(2L, "4배 물약", "1시간 동안 클릭 점수 4배", ItemType.MULTIPLIER, PayType.CONTRIBUTION, 1000L, 3600, 4.0);
 
     private static final Item UNIVERSITY_LOGO =
-            new Item(3L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CREDIT, 3900L, null, null);
+            new Item(3L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CONTRIBUTION, 3900L, null, null);
 
     private static final String LOGO_URL = "http://localhost:4566/local-logo-bucket/custom-logo/1/a.png";
 
