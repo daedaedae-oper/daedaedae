@@ -27,6 +27,7 @@ const { createApiClient } = await import('../src/api/client');
 const { createQueryClient } = await import('../src/api/queryClient');
 const { rankingKeys } = await import('../src/api/rankings');
 const { MockGameProvider, useMockGame } = await import('../src/hooks/useMockGame');
+const { useApiMySchoolRank } = await import('../src/hooks/useMySchoolRank');
 const { useApiCampusClicks } = await import('../src/hooks/useCampusClicks');
 const { ApiPlayerSync } = await import('../src/components/ApiPlayerSync');
 const { ApiSchoolScoreSync } = await import('../src/components/ApiSchoolScoreSync');
@@ -58,9 +59,11 @@ function deferred<T>() {
 function Probe() {
   const clicks = useApiCampusClicks();
   const game = useMockGame();
+  const panel = useApiMySchoolRank(game.state.schoolScore, game.player.schoolId);
   return React.createElement(React.Fragment, null,
     React.createElement(ApiPlayerSync, { getPendingScore: clicks.getPendingScore }),
     React.createElement(ApiSchoolScoreSync, { getPendingScore: clicks.getPendingScore, isSending: clicks.isSending }),
+    React.createElement('span', { 'data-testid': 'panel-score' }, panel.score),
     React.createElement('output', { 'data-testid': 'game' }, JSON.stringify(game.state)),
     React.createElement('button', { onClick: () => clicks.tap(false) }, '클릭'));
 }
@@ -122,6 +125,7 @@ test('주기 조회 값에는 아직 보내지 않은 내 클릭 점수를 더�
   await waitFor(() => assert.equal(schoolScore(), 5_000));
   click(); click();
   assert.equal(schoolScore(), 5_004, '낙관 반영');
+  assert.equal(screen.getByTestId('panel-score').textContent, '5004');
   server = 6_100; // Other members clicked meanwhile; this member's 4 points are still queued.
   await refetchRanking();
   assert.equal(sent.length, 0, '아직 배치 전송 전이어야 이 경우를 검사한다');
@@ -155,6 +159,7 @@ test('클릭 응답보다 먼저 요청한 순위 조회가 늦게 도착해도 
   click();
   await waitFor(() => assert.equal(sent.length, 1), { timeout: 2500 });
   await waitFor(() => assert.equal(schoolScore(), 7_000));
+  assert.equal(screen.getByTestId('panel-score').textContent, '7000');
   await act(async () => { late.resolve(ok(rankingPage(5_000))); await settle(); });
   assert.equal(schoolScore(), 7_000);
 });
