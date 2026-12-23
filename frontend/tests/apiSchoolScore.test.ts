@@ -38,7 +38,7 @@ after(() => { assets.deregister(); dom.window.close(); });
 const ME: MyInfo = {
   id: 10, nickname: '점수학생', email: 'test@hanyang.ac.kr', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 1, name: '한양대학교', logoUrl: null }, department: { id: 7, name: '컴퓨터소프트웨어학부' },
-  clicker: { level: 1, clickPower: 2, nextLevelRequiredScore: 100 }, totalContribScore: 10, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 2, nextLevelRequiredScore: 100 }, totalContribScore: 10, totalAttackScore: 0,
 };
 const ok = (data: unknown) => new Response(JSON.stringify({ code: 'SUCCESS', message: '성공', data }), { status: 200 });
 const clickAnswer = (schoolTotal: number, clickCount: number): ClickResponse => ({

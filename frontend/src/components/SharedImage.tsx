@@ -57,12 +57,15 @@ export function SharedImage({
   name,
   className,
   fallback,
+  url,
   defaultUrl,
 }: {
   target: ImageTarget;
   name: string;
   className?: string;
   fallback?: ReactNode;
+  /** 서버가 준 이미지 주소. 목업에서 바꾼 이미지가 없을 때 기본 로고보다 먼저 쓴다 */
+  url?: string | null;
   defaultUrl?: string;
 }) {
   const image = useSharedImage(target);
@@ -71,7 +74,7 @@ export function SharedImage({
     defaultUrl ?? (target.type === 'school' ? SCHOOL_LOGO_ASSETS[target.id] : undefined);
   return (
     <ImageFallback
-      url={image?.url}
+      url={image?.url ?? url ?? undefined}
       defaultUrl={resolvedDefaultUrl}
       name={name}
       className={className}

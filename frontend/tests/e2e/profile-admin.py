@@ -12,7 +12,7 @@ def verify(browser, url, mode, role, width, out):
     profile = {'id': 501, 'nickname': '검증 학생', 'email': 'student@example.test', 'role': role, 'status': 'ACTIVE',
                'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
                'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-               'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+               'totalContribScore': 1000, 'totalAttackScore': 0}
     admin_requests = []
 
     def fixture(route):

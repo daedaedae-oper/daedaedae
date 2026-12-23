@@ -40,10 +40,6 @@ click:
   min-damage-rate: 100
   max-damage-rate: 100
 
-toss:
-  # 테스트용 가짜 키. 실제 토스는 부르지 않는다
-  secret-key: test-only-toss-secret-keys
-
 management:
   server:
     port: 0

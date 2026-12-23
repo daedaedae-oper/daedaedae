@@ -14,11 +14,11 @@ def serve(page, level, balance=1000, upgrade_status=200):
                'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
                'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': level, 'clickPower': level,
                                                                  'nextLevelRequiredScore': None if level >= 10 else 200},
-               'totalContribScore': balance, 'totalAttackScore': 0, 'creditBalance': 0}
+               'totalContribScore': balance, 'totalAttackScore': 0}
     items = [{'id': id_, 'name': name, 'content': '검증용 효과', 'type': 'MULTIPLIER', 'payType': 'CONTRIBUTION',
               'price': price, 'durationSeconds': duration} for name, id_, price, duration in DRINKS]
     items += [{**items[0], 'id': 5, 'name': '새 음료'},
-              {**items[0], 'id': 4, 'name': '크레딧 상품', 'payType': 'CREDIT'}]
+              {**items[0], 'id': 4, 'name': '새 유형 상품', 'type': 'NEW_TYPE'}]
     data = {'/auth/reissue': {'accessToken': 'test', 'expiresInSeconds': 3600}, '/users/me': profile,
             '/alliances/me': None, '/items': items, '/items/me/active': None, '/map/universities': [],
             '/clickers': [{'level': i, 'clickPower': i, 'requiredScore': 0 if i == 1 else 200} for i in range(1, 12)],
@@ -47,7 +47,7 @@ def serve(page, level, balance=1000, upgrade_status=200):
             data['/items/me/active'] = effect
             route.fulfill(status=201, json={'code': 'SUCCESS', 'message': '', 'data': {'userItemId': 1,
                 'item': {key: item[key] for key in ('id', 'name', 'payType')}, 'price': item['price'],
-                'expiredAt': effect['expiredAt'], 'myContribScore': profile['totalContribScore'], 'myCreditBalance': 0}})
+                'expiredAt': effect['expiredAt'], 'myContribScore': profile['totalContribScore']}})
         elif path in data:
             route.fulfill(json={'code': 'SUCCESS', 'message': '', 'data': data[path]})
         else:
@@ -143,7 +143,7 @@ def verify(page, url, level, desktop, out):
     expect(shop.get_by_role('button', name='클리커 강화하기')).to_have_count(0)
     urls = [check_image(shop.get_by_role('button', name=f'{name} 구매 선택'), 24) for name, *_ in DRINKS]
     assert len(set(urls)) == 3, urls
-    for name in ['새 음료 구매 선택', '크레딧 상품 구매 준비 중']:
+    for name in ['새 음료 구매 선택', '새 유형 상품 구매 준비 중']:
         card = shop.get_by_role('button', name=name)
         expect(card.locator('svg[aria-hidden="true"]')).to_have_count(1)
         expect(card.locator('img')).to_have_count(0)

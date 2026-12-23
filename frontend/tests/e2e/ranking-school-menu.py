@@ -12,7 +12,7 @@ def verify(browser, url, width, height):
     profile = {'id': 501, 'nickname': '학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
                'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
                'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-               'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+               'totalContribScore': 1000, 'totalAttackScore': 0}
     alliance = {'id': 25, 'name': '테스트 연합', 'status': 'ACTIVE', 'joinable': True}
     rows = [(5, '대상대학교'), (6, '다른대학교'), (7, '세번째대학교'), (3, '방문대학교'), (8, '한양대학교')]
     reordered = False

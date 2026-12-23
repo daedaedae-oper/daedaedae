@@ -22,6 +22,7 @@ const { useCampusWideControls } = await import('../src/hooks/useCampusWideContro
 const { default: App } = await import('../src/App');
 const { MockGameProvider, useMockGame } = await import('../src/hooks/useMockGame');
 const { CompactCampusHud } = await import('../src/components/CompactCampusHud');
+const { TopHUD } = await import('../src/components/TopHUD');
 const { SharedImageProvider } = await import('../src/hooks/useSharedImages');
 const { SCHOOL_ID } = await import('../src/data/schoolIds');
 const { GAME_WIDE_QUERY } = await import('../src/utils/deviceMode');
@@ -349,4 +350,17 @@ test('한 줄 HUD는 점수 포맷과 순위 없음을 표시한다', () => {
   assert.equal(navigations, 1);
   view.rerender(tree(null));
   assert.ok(screen.getByText('순위 없음'));
+});
+
+test('서버 학교 로고가 있으면 HUD 학교 배지에 글자 대신 그 로고를 보여 준다', () => {
+  // given: 기본 로고가 없는 학교가 로고를 샀다
+  const logoUrl = 'https://example.org/school-logo.png';
+  const props = { schoolName: '새학교', schoolInitial: '새', schoolId: 999999 as never, schoolLogoUrl: logoUrl, rank: 1, rankDelta: null };
+  const view = render(React.createElement(SharedImageProvider, null,
+    React.createElement(TopHUD, { ...props, schoolBadgeColor: '#000', schoolRegion: '서울', schoolScore: 100, campusLevel: 1 }),
+    React.createElement(CompactCampusHud, { ...props, badgeColor: '#000', score: 100, onOpenRankings() {} })));
+
+  // then: 큰 HUD와 한 줄 HUD 모두 서버 로고를 쓴다
+  const logos = within(view.container).getAllByRole('img', { name: '새학교 이미지' });
+  assert.deepEqual(logos.map((image) => image.getAttribute('src')), [logoUrl, logoUrl]);
 });

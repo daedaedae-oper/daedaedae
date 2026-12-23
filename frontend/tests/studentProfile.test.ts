@@ -19,7 +19,7 @@ const { userKeys } = await import('../src/api/users');
 const { ApiGuestbookBottomSheet } = await import('../src/components/ApiGuestbookBottomSheet');
 const me = { id: 30, nickname: '나', email: 'private@example.test', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 1, name: '우리학교', logoUrl: null }, department: { id: 7, name: '학과' },
-  clicker: { level: 1, clickPower: 10, nextLevelRequiredScore: 100 }, totalContribScore: 100, totalAttackScore: 7, creditBalance: 0 };
+  clicker: { level: 1, clickPower: 10, nextLevelRequiredScore: 100 }, totalContribScore: 100, totalAttackScore: 7 };
 const profile = { id: 42, nickname: '학생', profileImageUrl: null, university: { id: 2, name: '방문학교', logoUrl: null },
   department: { id: 8, name: '컴퓨터학과' }, clicker: { level: 2, clickPower: 20 }, totalContribScore: 1234, totalAttackScore: 567 };
 const rows = [42, null].map((userId, i) => ({ id: i + 1, content: `응원${i}`, likeCount: 0, likedByMe: false,

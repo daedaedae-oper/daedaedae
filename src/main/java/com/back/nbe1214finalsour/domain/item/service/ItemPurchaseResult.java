@@ -10,7 +10,6 @@ public record ItemPurchaseResult(
         Item item,
         long price,
         OffsetDateTime expiredAt,
-        long myContribScore,
-        long myCreditBalance
+        long myContribScore
 ) {
 }

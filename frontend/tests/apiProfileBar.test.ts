@@ -56,7 +56,7 @@ test('프로필 메뉴의 모든 화면은 서비스 허용 목록에 있다', (
 const ME: MyInfo = {
   id: 30, nickname: '캠퍼스 학생', email: 'test@example.test', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 8, name: '한양대학교', logoUrl: null }, department: { id: 1, name: '공학과' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 100, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 100, totalAttackScore: 0,
 };
 
 test('도구 빌드 ADMIN 프로필에서도 관리자 항목이 비밀번호와 구분선 사이에 있다', () => {
@@ -229,8 +229,6 @@ test('서비스 상단 바의 브랜드·장식 심볼과 내 정보의 캠퍼�
         assert.ok(screen.getByRole('region', { name: '내 프로필' }));
         const libraryHeading = screen.getByRole('heading', { name: '도서관 보너스' });
         assert.equal(libraryHeading.querySelector('[aria-hidden="true"]')?.textContent, '📚');
-        const payment = screen.getByRole('button', { name: '결제 내역' });
-        assert.equal(payment.querySelector('[aria-hidden="true"]')?.textContent, '🧾');
         assertAbsent(screen.queryByRole('form'));
         assertAbsent(screen.queryByRole('button', { name: '아이템 구매 내역' }));
         assertAbsent(screen.queryByRole('button', { name: '회원 문의 · 내 문의' }));
@@ -275,7 +273,6 @@ test('PC 넓은 화면에서는 프로필 메뉴 항목과 관리자를 중앙 �
       '/users/me': ME, '/map/universities': [], '/clickers': [], '/items/me/active': null, '/alliances/me': null,
       '/rankings/universities': { items: [], myUniversity: null, hasNext: false, page: 0, size: 20, totalCount: 0 },
       '/supports/me': { items: [], hasNext: false, page: 0, size: 20, totalCount: 0 },
-      '/payments/me': { items: [], hasNext: false, page: 0, size: 20, totalCount: 0 },
     };
     return path in responses ? Response.json({ code: 'SUCCESS', message: '', data: responses[path] })
       : Response.json({ code: 'NOT_FOUND', message: 'No test fixture' }, { status: 404 });
@@ -307,14 +304,6 @@ test('PC 넓은 화면에서는 프로필 메뉴 항목과 관리자를 중앙 �
       assert.ok(document.querySelector('[data-game-layout="my-campus"]'));
       assertAbsent(within(dialog).queryByRole('button', { name: /캠퍼스로/ }));
       await within(dialog).findByRole('heading', { name: title, level: 1 });
-      if (item === '내 정보') {
-        fireEvent.click(within(dialog).getByRole('button', { name: '결제 내역' }));
-        const paymentDialog = await screen.findByRole('dialog', { name: '크레딧 결제 내역' });
-        assertSameNode(paymentDialog, dialog);
-        const backToInfo = await within(paymentDialog).findByRole('button', { name: '내 정보로 돌아가기' });
-        fireEvent.click(backToInfo);
-        await screen.findByRole('dialog', { name: '내 정보' });
-      }
       fireEvent.click(within(dialog).getByRole('button', { name: '✕ 닫기' }));
       assertAbsent(screen.queryByRole('dialog', { name: title }));
       assertSameNode(document.activeElement, profile);

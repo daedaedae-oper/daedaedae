@@ -28,7 +28,7 @@ const { CampusView } = await import('../src/components/CampusView');
 const clients: Array<ReturnType<typeof createQueryClient>> = [];
 afterEach(() => { cleanup(); for (const client of clients.splice(0)) client.clear(); });
 after(() => { assets.deregister(); dom.window.close(); });
-const me: MyInfo = { id: 10, nickname: '학생', email: 'a@example.com', role: 'USER', status: 'ACTIVE', profileImageUrl: null, university: { id: 7, name: '학교', logoUrl: null }, department: { id: 1, name: '학과' }, clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 1 }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0 };
+const me: MyInfo = { id: 10, nickname: '학생', email: 'a@example.com', role: 'USER', status: 'ACTIVE', profileImageUrl: null, university: { id: 7, name: '학교', logoUrl: null }, department: { id: 1, name: '학과' }, clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 1 }, totalContribScore: 0, totalAttackScore: 0 };
 const detail: UniversityDetail = { id: 7, name: '학교', logoUrl: null, totalScore: 12, rank: 1, memberCount: 1, topDepartments: [], topContributors: [], isMyUniversity: true, isMyAlly: false, rankChange: null };
 const ok = (data: unknown) => new Response(JSON.stringify({ code: 'SUCCESS', message: '성공', data }));
 

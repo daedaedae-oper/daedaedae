@@ -56,7 +56,7 @@ const MEMBER: MyInfo = {
   department: { id: 11, name: '컴퓨터소프트웨어학부' },
   clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 },
   totalContribScore: 0,
-  totalAttackScore: 0, creditBalance: 0,
+  totalAttackScore: 0,
 };
 const ADMIN: MyInfo = { ...MEMBER, id: 1, nickname: '운영자', email: 'admin@hanyang.ac.kr', role: 'ADMIN' };
 

@@ -60,7 +60,6 @@ def run(browser, width, height, state):
             trigger.click()
             page.get_by_role('button', name='내 정보', exact=True).click()
             expect(page.get_by_role('heading', name='도서관 보너스')).to_be_visible()
-            expect(page.get_by_role('button', name='결제 내역')).to_be_visible()
             page.screenshot(path=str(SHOTS / '393-my-info.png'))
         return result
     finally:

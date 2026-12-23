@@ -37,7 +37,7 @@ class ItemRepositoryTest {
         // 로고 변경권은 종류별로 하나만 허용(uk_item_logo_type)되고 시드에 있을 수 있어서, 없을 때만 넣는다
         jdbcTemplate.update("""
                 INSERT INTO item (name, content, type, pay_type, price, duration, multiplier)
-                VALUES ('테스트 학교 로고 변경권', '우리 학교 로고 변경', 'LOGO_UNIVERSITY', 'CREDIT', 3900, NULL, NULL)
+                VALUES ('테스트 학교 로고 변경권', '우리 학교 로고 변경', 'LOGO_UNIVERSITY', 'CONTRIBUTION', 3900, NULL, NULL)
                 ON CONFLICT DO NOTHING
                 """);
 
@@ -52,11 +52,11 @@ class ItemRepositoryTest {
                         tuple(9001L, "테스트 2배 클릭", ItemType.MULTIPLIER, PayType.CONTRIBUTION, 3000L, 600, 2.0),
                         tuple(9002L, "테스트 3배 클릭", ItemType.MULTIPLIER, PayType.CONTRIBUTION, 5000L, 600, 3.0)
                 );
-        // 로고 변경권(시드든 방금 넣은 것이든)은 크레딧 결제이고 지속시간·배율이 없다
+        // 로고 변경권(시드든 방금 넣은 것이든)은 기여도 결제이고 지속시간·배율이 없다
         assertThat(items)
                 .filteredOn(item -> item.getType() == ItemType.LOGO_UNIVERSITY)
                 .singleElement()
                 .extracting(Item::getPayType, Item::getDuration, Item::getMultiplier)
-                .containsExactly(PayType.CREDIT, null, null);
+                .containsExactly(PayType.CONTRIBUTION, null, null);
     }
 }

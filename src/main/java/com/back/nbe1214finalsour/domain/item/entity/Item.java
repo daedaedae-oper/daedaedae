@@ -31,7 +31,7 @@ public class Item {
     @Column(name = "pay_type", nullable = false, length = 20)
     private PayType payType;
 
-    // CONTRIBUTION이면 기여도, CREDIT이면 크레딧
+    // 기여도
     @Column(nullable = false)
     private long price;
 

@@ -5,20 +5,13 @@ import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import com.back.nbe1214finalsour.global.jpa.BaseTimeEntity;
 import com.back.nbe1214finalsour.global.security.Role;
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import java.time.OffsetDateTime;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Generated;
+
+import java.time.OffsetDateTime;
 
 /**
  * 회원 ({@code users}).
@@ -86,13 +79,6 @@ public class User extends BaseTimeEntity {
     @Column(name = "total_attack_score", nullable = false, updatable = false)
     private Long totalAttackScore;
 
-    /**
-     * DB가 원본이며 {@code JdbcCreditWallet}의 조건부 UPDATE로 증감한다. JPA는 쓰지 않는다.
-     * 같은 트랜잭션에서 JDBC로 바꾸면 이 값은 이전 값일 수 있다.
-     */
-    @Generated
-    @Column(name = "credit_balance", nullable = false, updatable = false)
-    private Long creditBalance;
 
     @Column(name = "logo_url", length = 500)
     private String logoUrl;
@@ -147,7 +133,7 @@ public class User extends BaseTimeEntity {
     }
 
     /**
-     * 개인 로고 변경권 구매({@code CreditPurchaseService})에서만 부른다. 프로필 수정 API로는 바꾸지 않는다 (SCRUM-105).
+     * 개인 로고 변경권 구매({@code LogoPurchaseTxService})에서만 부른다. 프로필 수정 API로는 바꾸지 않는다 (SCRUM-105).
      *
      * @param profileImageUrl 검사를 마친 우리 CDN 주소 ({@code ProfileImageUrlPolicy})
      */

@@ -66,7 +66,7 @@ def verify(browser, url, width, height, touch=False, tools=False):
     profile = {'id': 501, 'nickname': NICKNAME, 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
                'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
                'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-               'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+               'totalContribScore': 1000, 'totalAttackScore': 0}
     writes = []
     guestbook_reads = []
 
@@ -76,8 +76,7 @@ def verify(browser, url, width, height, touch=False, tools=False):
                 '/map/universities': [], '/clickers': [], '/items/me/active': None,
                 '/rankings/universities': {'items': [], 'myUniversity': None, 'hasNext': False, 'page': 0,
                                            'size': 20, 'totalCount': 0},
-                '/supports/me': {'items': [], 'page': 0, 'size': 20, 'totalCount': 0, 'hasNext': False},
-                '/payments/me': {'items': [], 'page': 0, 'size': 20, 'totalCount': 0, 'hasNext': False}}
+                '/supports/me': {'items': [], 'page': 0, 'size': 20, 'totalCount': 0, 'hasNext': False}}
         if path == '/universities/8/guestbooks':
             guestbook_reads.append(route.request.method)
             data[path] = {'items': [], 'nextCursor': None, 'hasNext': False}
@@ -240,13 +239,6 @@ def verify(browser, url, width, height, touch=False, tools=False):
             expect(dialog.get_by_role('button', name='캠퍼스로 돌아가기')).to_have_count(0)
             expect(menu).to_be_hidden()
             page.screenshot(path=str(SHOTS / f'pi-{width}-my_info.png'))
-
-            dialog.get_by_role('button', name='결제 내역').click()
-            payment_dialog = page.get_by_role('dialog', name='크레딧 결제 내역')
-            expect(payment_dialog).to_be_visible()
-            expect(payment_dialog.get_by_role('heading', name='크레딧 결제 내역')).to_be_visible()
-            payment_dialog.get_by_role('button', name='내 정보로 돌아가기').click()
-            expect(page.get_by_role('dialog', name='내 정보')).to_be_visible()
 
             dialog.get_by_role('button', name='✕ 닫기').click()
             expect(dialog).to_have_count(0)

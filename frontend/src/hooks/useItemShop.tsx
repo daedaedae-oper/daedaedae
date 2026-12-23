@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useApiClient, useAuthSession } from '../api/ApiProvider';
-import { getActiveItemEffect, itemKeys, purchaseItem, useItemCatalog, type ActiveItemEffect, type EffectSnapshot, type ItemPurchaseResponse, type ShopItem } from '../api/items';
+import { getActiveItemEffect, isLogoItem, itemKeys, purchaseItem, useItemCatalog, type ActiveItemEffect, type EffectSnapshot, type ItemPurchaseResponse, type ShopItem } from '../api/items';
 import { errorMessage, isApiError } from '../api/errors';
 import { selectByMode } from '../api/mode';
 import { userKeys, useMyInfo, type MyInfo } from '../api/users';
@@ -39,19 +39,18 @@ export interface ItemShopView {
   effectFetching: boolean;
   effectNextRefreshAt: number | null;
   balance: number | null;
-  /** 보유 크레딧 (MyInfoResponse.creditBalance). 비로그인이면 null */
-  creditBalance: number | null;
   pending: boolean;
   error: string | null;
   status: string | null;
   receipt: ItemPurchaseResponse | null;
-  /** 로고 구매를 서버가 크레딧 부족(ITEM_NOT_ENOUGH_CREDIT)으로 거절했다. 구매 창에서 충전 화면으로 안내한다 */
-  creditShortage: boolean;
   disabledReason: (item: ShopItem) => string | null;
-  /** 로고 상품(크레딧)은 고른 이미지를 함께 넘긴다 */
+  /** 로고 상품은 고른 이미지를 함께 넘긴다 */
   purchase: (itemId: number, logoImage?: Blob) => void;
   reconcile: (() => void) | null;
 }
+/** 응답을 받지 못했거나 5xx라 서버가 구매를 처리했는지 알 수 없는 실패 */
+const isUnconfirmed = (failure: unknown): boolean => !isApiError(failure) || failure.kind === 'network' || failure.kind === 'invalid-response'
+  || (failure.status !== null && failure.status >= 500);
 const ItemShopContext = createContext<ItemShopView | null>(null);
 
 /** One root controller shares the click/upgrade wallet lock and survives shop tab navigation. */
@@ -105,7 +104,6 @@ export function useApiItemShopController(gate: ClickUpgradeGate): ItemShopView {
   const attempt = useRef<Attempt | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [creditShortage, setCreditShortage] = useState(false);
   const [receipt, setReceipt] = useState<ItemPurchaseResponse | null>(null);
   useEffect(() => {
     const cancel = () => {
@@ -142,33 +140,45 @@ export function useApiItemShopController(gate: ClickUpgradeGate): ItemShopView {
     : effects.isError ? `적용 효과를 확인하지 못했습니다. ${errorMessage(effects.error)}` : null;
   const effectChecking = signedIn && (userId === undefined || (effects.isPending && !effects.isError)
     || (manualCheck?.userId === userId && manualCheck.generation === generation));
-  // 크레딧 로고 상품은 효과가 아니라서 효과·잠금을 보지 않는다. 크레딧이 모자라면 서버가 ITEM_NOT_ENOUGH_CREDIT로 알린다
-  const disabledReason = (item: ShopItem): string | null => item.payType === 'CREDIT' && item.type !== 'MULTIPLIER'
-    ? (!signedIn ? '아이템을 구매하려면 로그인해 주세요.' : phase !== 'idle' ? '구매 결과를 확인하는 중…' : null)
-    : item.type !== 'MULTIPLIER' || item.payType !== 'CONTRIBUTION' ? '아직 지원하지 않는 상품입니다.'
+  // 로고 상품은 효과가 아니라서 적용 효과 확인만 건너뛴다. 기여도를 쓰므로 잔액과 클릭·강화 잠금은 물약과 똑같이 본다
+  const disabledReason = (item: ShopItem): string | null => item.type !== 'MULTIPLIER' && !isLogoItem(item) ? '아직 지원하지 않는 상품입니다.'
     : !signedIn ? '아이템을 구매하려면 로그인해 주세요.'
     : me.isError || !me.data ? '내 정보를 확인한 뒤 구매할 수 있습니다.'
-    : effects.data === undefined || effects.isError || effects.isFetching ? '적용 효과를 확인한 뒤 구매할 수 있습니다.'
+    : !isLogoItem(item) && (effects.data === undefined || effects.isError || effects.isFetching) ? '적용 효과를 확인한 뒤 구매할 수 있습니다.'
     : catalogNotice ?? (phase === 'uncertain' ? '구매 결과를 먼저 서버에서 확인해 주세요.'
       : phase !== 'idle' ? '구매 결과를 확인하는 중…' : gate.upgradeBlocked ? '미확정 클릭 또는 구매·강화가 끝난 뒤 구매할 수 있습니다.'
       : me.data.totalContribScore < item.price ? '아이템 구매에 필요한 기여도가 부족합니다.' : null);
 
-  // 로고 상품: 같은 구매 API에 이미지를 담아 보낸다. 성공하면 상점 헤더가 쓰는 내 정보의 보유 크레딧을 차감 후 잔액으로 바꾼다
+  // 로고 상품: 같은 구매 API에 이미지를 담아 보낸다. 클릭과 같은 기여도를 쓰므로 구매하는 동안 클릭·강화를 잠근다
   const buyLogo = async (item: ShopItem, logoImage: Blob | undefined, profile: MyInfo | undefined) => {
     if (!logoImage || !profile || profile.id !== userId) return;
-    changePhase('buying'); setError(null); setStatus(null); setReceipt(null); setCreditShortage(false);
+    if (profile.totalContribScore < item.price) { setError('아이템 구매에 필요한 기여도가 부족합니다.'); return; }
+    const release = gate.beginUpgrade();
+    if (!release) { setError('미확정 클릭 또는 구매·강화가 끝난 뒤 구매할 수 있습니다.'); return; }
+    const work: Attempt = { userId: profile.id, itemId: item.id, idempotencyKey: createUuid(), previousExpiry: null, abort: new AbortController(), release };
+    attempt.current = work; changePhase('buying'); setError(null); setStatus(null); setReceipt(null);
+    // 구매 전에 시작한 내 정보 조회가 늦게 끝나 차감 후 기여도를 덮지 않게 한다
+    const cancelMe = () => queryClient.cancelQueries({ queryKey: userKeys.me, exact: true });
     try {
-      const result = await purchaseItem(client, item.id, createUuid(), undefined, logoImage);
-      queryClient.setQueryData<MyInfo>(userKeys.me, (current) => current?.id === profile.id ? { ...current, creditBalance: result.myCreditBalance } : current);
-      for (const queryKey of LOGO_REFRESH[item.type] ?? []) void queryClient.invalidateQueries({ queryKey });
+      await cancelMe();
+      if (!active(work)) return;
+      const result = await purchaseItem(client, item.id, work.idempotencyKey, work.abort.signal, logoImage);
+      if (!active(work)) return;
+      await cancelMe();
+      if (!active(work)) return;
+      queryClient.setQueryData<MyInfo>(userKeys.me, (current) => current?.id === work.userId ? { ...current, totalContribScore: result.myContribScore } : current);
       setReceipt(result);
       setStatus(`${item.name} 구매 완료. 로고를 바꿨습니다.`);
+      finish(work);
+      for (const queryKey of LOGO_REFRESH[item.type] ?? []) void queryClient.invalidateQueries({ queryKey });
+      refreshHistory(work.userId);
     } catch (failure) {
-      // 잔액·이미지는 서버가 검사한다. 서버 문구를 보여 주고, 크레딧이 모자라면 충전으로 안내한다
-      setError(errorMessage(failure));
-      setCreditShortage(isApiError(failure) && failure.code === 'ITEM_NOT_ENOUGH_CREDIT');
-    } finally {
-      changePhase('idle');
+      if (!active(work)) return;
+      // 로고는 적용 효과처럼 결과를 대조할 값이 없다. 처리 여부를 모르면 기여도를 다시 불러오고, 로고를 확인한 뒤 다시 사도록 안내한다
+      setError(isUnconfirmed(failure)
+        ? `구매가 처리됐는지 확인하지 못했습니다. 로고와 기여도를 확인한 뒤 다시 시도해 주세요. ${errorMessage(failure)}` : errorMessage(failure));
+      finish(work);
+      void queryClient.invalidateQueries({ queryKey: userKeys.me, exact: true });
     }
   };
 
@@ -176,10 +186,10 @@ export function useApiItemShopController(gate: ClickUpgradeGate): ItemShopView {
     if (phaseRef.current !== 'idle' || !signedIn || catalogNotice) return;
     const item = catalog.data?.find((row) => row.id === itemId);
     const profile = queryClient.getQueryData<MyInfo>(userKeys.me);
-    if (item?.payType === 'CREDIT' && item.type !== 'MULTIPLIER') { await buyLogo(item, logoImage, profile); return; }
+    if (item && isLogoItem(item)) { await buyLogo(item, logoImage, profile); return; }
     const baseline = queryClient.getQueryData<EffectSnapshot>(activeKey);
     if (!baseline || effects.isError || effects.isFetching) return;
-    if (!item || item.payType !== 'CONTRIBUTION' || item.type !== 'MULTIPLIER' || !profile || profile.id !== userId) return;
+    if (!item || item.type !== 'MULTIPLIER' || !profile || profile.id !== userId) return;
     if (profile.totalContribScore < item.price) { setError('아이템 구매에 필요한 기여도가 부족합니다.'); return; }
     const idempotencyKey = createUuid();
     const release = gate.beginUpgrade();
@@ -203,9 +213,7 @@ export function useApiItemShopController(gate: ClickUpgradeGate): ItemShopView {
       if (!active(work)) return;
       const duplicate = isApiError(failure) && failure.status === 409 && failure.code === 'ITEM_DUPLICATE_PURCHASE';
       setError(duplicate ? '이미 처리된 구매일 수 있습니다. 서버에서 결과를 확인해 주세요.' : errorMessage(failure));
-      const uncertain = duplicate || !isApiError(failure) || failure.kind === 'network' || failure.kind === 'invalid-response'
-        || (failure.status !== null && failure.status >= 500);
-      if (uncertain) changePhase('uncertain'); else finish(work);
+      if (duplicate || isUnconfirmed(failure)) changePhase('uncertain'); else finish(work);
     }
   };
   const reconcile = async () => {
@@ -247,7 +255,6 @@ export function useApiItemShopController(gate: ClickUpgradeGate): ItemShopView {
       });
     },
     balance: signedIn ? me.data?.totalContribScore ?? null : null,
-    creditBalance: signedIn ? me.data?.creditBalance ?? null : null, creditShortage,
     pending: phase === 'buying' || phase === 'checking', error, status, receipt, disabledReason,
     purchase: (id, logoImage) => { void buy(id, logoImage); }, reconcile: phase === 'uncertain' ? () => { void reconcile(); } : null,
   };

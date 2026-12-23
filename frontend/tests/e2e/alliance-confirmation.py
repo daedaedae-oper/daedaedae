@@ -13,7 +13,7 @@ def verify(browser, url, width, height):
     profile = {'id': 501, 'nickname': '학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
                'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
                'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-               'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+               'totalContribScore': 1000, 'totalAttackScore': 0}
     alliance = {'id': 25, 'name': '새 연합', 'status': 'ACTIVE', 'durationHours': 24,
                 'expiredAt': '2099-01-01T00:00:00Z', 'totalScore': 0}
     invite = {'id': 61, 'alliance': {'id': 25, 'name': '새 연합'}, 'university': profile['university'],

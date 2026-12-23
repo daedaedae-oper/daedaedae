@@ -21,6 +21,8 @@ interface TopHUDProps {
   schoolBadgeColor: string;
   /** Badge letter when there is no logo. Defaults to the first letter of the name. */
   schoolInitial?: string;
+  /** 서버의 학교 로고. 없으면 기본 로고, 그것도 없으면 글자를 보여 준다. */
+  schoolLogoUrl?: string | null;
   /** Shown in the badge title, e.g. "서울 · 수도권". */
   schoolRegion: string;
   schoolScore: number;
@@ -103,11 +105,12 @@ function useAnchoredPopover(
 }
 
 /** HUD school props for a school row (comparison screens use the player's school). */
-export const schoolHudProps = (school: Pick<SchoolView, 'name' | 'id' | 'badgeColor' | 'firstSyllable' | 'city' | 'filterRegion'>) => ({
+export const schoolHudProps = (school: Pick<SchoolView, 'name' | 'id' | 'badgeColor' | 'firstSyllable' | 'city' | 'filterRegion' | 'logoUrl'>) => ({
   schoolName: school.name,
   schoolId: school.id,
   schoolBadgeColor: school.badgeColor,
   schoolInitial: school.firstSyllable,
+  schoolLogoUrl: school.logoUrl,
   schoolRegion: `${school.city} · ${school.filterRegion}`,
 });
 
@@ -116,6 +119,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   schoolId,
   schoolBadgeColor,
   schoolInitial,
+  schoolLogoUrl,
   schoolRegion,
   schoolScore,
   rank,
@@ -172,7 +176,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
               <button type="button" onClick={onOpenSchoolInfo} aria-label={`${schoolName} 학교 정보 보기`}
                 className="min-h-11 w-full min-w-0 flex items-center gap-1 text-left cursor-pointer">
                 <span style={{ backgroundColor: schoolBadgeColor }} className="w-7 h-7 shrink-0 border-2 border-[#261608] shadow-[1px_1px_0px_#261608] flex items-center justify-center">
-                  <SharedImage target={{ type: 'school', id: schoolId }} name={schoolName} fallback={schoolInitial ?? schoolName.charAt(0)} className="w-full h-full font-pixel font-black text-white text-sm" />
+                  <SharedImage target={{ type: 'school', id: schoolId }} url={schoolLogoUrl} name={schoolName} fallback={schoolInitial ?? schoolName.charAt(0)} className="w-full h-full font-pixel font-black text-white text-sm" />
                 </span>
                 <span data-testid="visit-tag" aria-hidden="true" className="shrink-0 font-pixel text-xs font-bold text-[#fef08a] bg-[#0284c7] border border-[#261608] px-1 leading-tight">방문 중</span>
                 <span className="min-w-0 flex-1"><MarqueeText text={schoolName} /></span>
@@ -182,7 +186,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
           ) : <>
           {/* Simple square pixel badge showing "한" in white on solid blue (#0284c7) */}
           <div title={`${schoolName} · ${schoolRegion}`} style={{ backgroundColor: schoolBadgeColor }} className="w-7 h-7 shrink-0 border-2 border-[#261608] shadow-[1px_1px_0px_#261608] flex items-center justify-center">
-            <SharedImage target={{ type: 'school', id: schoolId }} name={schoolName} fallback={schoolInitial ?? schoolName.charAt(0)} className="w-full h-full font-pixel font-black text-white text-sm" />
+            <SharedImage target={{ type: 'school', id: schoolId }} url={schoolLogoUrl} name={schoolName} fallback={schoolInitial ?? schoolName.charAt(0)} className="w-full h-full font-pixel font-black text-white text-sm" />
           </div>
 
           <div className="min-w-0 flex-1 flex items-center gap-1">

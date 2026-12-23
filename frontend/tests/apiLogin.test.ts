@@ -59,7 +59,7 @@ const publicPage = (items: unknown[]) => ok({ items, page: 0, size: 10, totalCou
 const PROFILE = {
   id: 3, nickname: '새내기', email: EMAIL, role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 8, name: '한양대학교', logoUrl: null }, department: { id: 7, name: '컴퓨터소프트웨어학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: null }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: null }, totalContribScore: 0, totalAttackScore: 0,
 };
 
 type Handler = (body: Record<string, unknown>) => Response | Promise<Response>;

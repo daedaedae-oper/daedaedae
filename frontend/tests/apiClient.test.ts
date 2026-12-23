@@ -314,18 +314,3 @@ test('QueryClient 기본값: 조회는 재시도 정책과 10초 신선도, 변�
 test('학교 검색 queryKey는 검색어와 크기를 담는다', () => {
   assert.deepEqual(universityKeys.search('한양', 20), ['universities', 'search', { keyword: '한양', size: 20 }]);
 });
-
-test('서버 에러 응답의 data를 ApiError.data에 그대로 담는다 (결제 승인 거절의 토스 사유)', async () => {
-  // given: 결제 승인을 토스가 거절했을 때의 응답 (PaymentRejectReason이 data에 들어 있음)
-  const reason = { tossCode: 'REJECT_CARD_COMPANY', tossMessage: '카드사에서 승인을 거절했습니다.' };
-  const { fetch } = fakeFetch(fail(400, 'PAY_CONFIRM_FAILED', '결제 승인이 거절되었습니다.', reason));
-  const client = createApiClient({ fetch });
-
-  // when
-  const error = await apiErrorOf(client.request('/payments/confirm', { method: 'POST', body: {} }));
-
-  // then: 기존처럼 코드·메시지도 그대로 남는다
-  assert.equal(error.code, 'PAY_CONFIRM_FAILED');
-  assert.equal(error.message, '결제 승인이 거절되었습니다.');
-  assert.deepEqual(error.data, reason);
-});

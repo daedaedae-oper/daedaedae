@@ -71,7 +71,6 @@ const STUDENT: MyInfo = {
   clicker: { level: 2, clickPower: 1, nextLevelRequiredScore: null },
   totalContribScore: 1234,
   totalAttackScore: 0,
-  creditBalance: 1100,
 };
 const ADMIN: MyInfo = {
   ...STUDENT,

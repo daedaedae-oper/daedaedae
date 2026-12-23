@@ -6,14 +6,13 @@ import com.back.nbe1214finalsour.domain.item.service.ItemPurchaseResult;
 
 import java.time.OffsetDateTime;
 
-// 아이템 구매 응답 (201). myContribScore·myCreditBalance는 둘 다 구매 후 현재 값
+// 아이템 구매 응답 (201). myContribScore는 구매 후 현재 값
 public record ItemPurchaseResponse(
         Long userItemId,
         PurchasedItem item,
         long price,
         OffsetDateTime expiredAt,
-        long myContribScore,
-        long myCreditBalance
+        long myContribScore
 ) {
     public static ItemPurchaseResponse from(ItemPurchaseResult result) {
         return new ItemPurchaseResponse(
@@ -21,8 +20,7 @@ public record ItemPurchaseResponse(
                 PurchasedItem.from(result.item()),
                 result.price(),
                 result.expiredAt(),
-                result.myContribScore(),
-                result.myCreditBalance()
+                result.myContribScore()
         );
     }
 

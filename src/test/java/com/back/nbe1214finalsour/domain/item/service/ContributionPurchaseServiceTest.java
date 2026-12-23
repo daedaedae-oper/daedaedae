@@ -1,6 +1,5 @@
 package com.back.nbe1214finalsour.domain.item.service;
 
-import com.back.nbe1214finalsour.domain.credit.repository.CreditWallet;
 import com.back.nbe1214finalsour.domain.item.entity.Item;
 import com.back.nbe1214finalsour.domain.item.entity.ItemType;
 import com.back.nbe1214finalsour.domain.item.entity.PayType;
@@ -29,14 +28,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.BDDMockito.given;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
-import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willReturn;
-import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.BDDMockito.*;
 import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,9 +38,6 @@ class ContributionPurchaseServiceTest {
 
     @Mock
     private RedisPotionPurchaser redisPotionPurchaser;
-
-    @Mock
-    private CreditWallet creditWallet;
 
     @Mock
     private PotionPurchaseRecorder potionPurchaseRecorder;
@@ -164,23 +155,6 @@ class ContributionPurchaseServiceTest {
         assertThat(thrown.getSuppressed()).containsExactly(compensateFailure);
     }
 
-    @Test
-    @DisplayName("구매 이력 저장이 끝난 뒤 크레딧 조회가 실패하면 그 예외를 그대로 던지고 커밋된 구매를 보상하지 않는다")
-    void purchase_balanceLookupFails_noCompensation() {
-        // given
-        given(this.redisPotionPurchaser.purchase(USER_ID, UNIVERSITY_ID, 2L, 1000L, 4.0, EXPIRED_AT, KEY))
-                .willReturn(new PotionPurchaseOutcome(1500L, "{\"itemId\":\"1\"}"));
-        given(this.potionPurchaseRecorder.record(any())).willAnswer(returnsFirstArg());
-        IllegalStateException lookupFailure = new IllegalStateException("크레딧 조회 실패");
-        given(this.creditWallet.findBalance(USER_ID)).willThrow(lookupFailure);
-
-        // when
-        Throwable thrown = catchThrowable(() -> this.contributionPurchaseService.purchase(USER_ID, UNIVERSITY_ID, POTION_X4, KEY));
-
-        // then
-        assertThat(thrown).isSameAs(lookupFailure);
-        then(this.redisPotionPurchaser).should(never()).compensate(any(), any(), anyLong(), any(), any());
-    }
 
     @Test
     @DisplayName("같은 멱등 키로 이미 처리한 요청이면 ITEM_DUPLICATE_PURCHASE, 구매 이력을 저장하지 않는다")
@@ -221,7 +195,7 @@ class ContributionPurchaseServiceTest {
     }
 
     @Test
-    @DisplayName("물약 구매 결과로 구매 이력 ID·아이템·가격·만료 시각·차감 후 기여도·현재 크레딧을 반환")
+    @DisplayName("물약 구매 결과로 구매 이력 ID·아이템·가격·만료 시각·차감 후 기여도를 반환")
     void purchase_returnsResult() {
         // given
         given(this.redisPotionPurchaser.purchase(USER_ID, UNIVERSITY_ID, 2L, 1000L, 4.0, EXPIRED_AT, KEY))
@@ -233,8 +207,6 @@ class ContributionPurchaseServiceTest {
                     ReflectionTestUtils.setField(userItem, "id", 5530L);
                     return userItem;
                 });
-        given(this.creditWallet.findBalance(USER_ID))
-                .willReturn(1100L);
 
         // when
         ItemPurchaseResult result = this.contributionPurchaseService.purchase(USER_ID, UNIVERSITY_ID, POTION_X4, KEY);
@@ -245,6 +217,5 @@ class ContributionPurchaseServiceTest {
         assertThat(result.price()).isEqualTo(1000L);
         assertThat(result.expiredAt()).isAtSameInstantAs(NOW.plusSeconds(3600).atOffset(ZoneOffset.UTC));
         assertThat(result.myContribScore()).isEqualTo(1500L);
-        assertThat(result.myCreditBalance()).isEqualTo(1100L);
     }
 }
