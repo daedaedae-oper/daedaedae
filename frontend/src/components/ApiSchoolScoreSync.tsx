@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { useAuthSession } from '../api/ApiProvider';
 import { useMySchoolRanking, useOffListSchoolScore } from '../api/rankings';
 import { useMyInfo } from '../api/users';
@@ -37,7 +37,8 @@ export const ApiSchoolScoreSync: React.FC<ApiSchoolScoreSyncProps> = ({ getPendi
   const { applyApiSchoolScore } = useMockGame();
   const latest = useRef({ applyApiSchoolScore, getPendingScore, isSending, score });
   latest.current = { applyApiSchoolScore, getPendingScore, isSending, score };
-  useEffect(() => {
+  // Synchronize before paint so the first ranking response never exposes the demo score.
+  useLayoutEffect(() => {
     const { score: current, isSending: sending, getPendingScore: pending, applyApiSchoolScore: apply } = latest.current;
     if (current === undefined || sending()) return;
     apply(current + pending());
