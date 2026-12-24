@@ -1,11 +1,11 @@
-// Guest inquiry, POST /api/v1/supports (SupportController.create, SCRUM-164). Sent without a token: a token that the
-// server cannot accept is a 401 there, and this form is the guest one. Order on the server: SupportBotCheck (from the
-// third inquiry per IP in an hour, when Turnstile is on) before SupportRateLimiter (5 per IP per hour, then 429).
+// Guest inquiry, POST /api/v1/supports/guest (SupportController.createGuest). Sent without a token; the server
+// ignores any Authorization header on this endpoint. Order on the server: SupportBotCheck (from the third inquiry
+// per IP in an hour, when Turnstile is on) before SupportRateLimiter (5 per IP per hour, then 429).
 
 import type { ApiClient } from './client';
 import { isApiError } from './errors';
 
-/** SupportCreateRequest without the member-only attachment. */
+/** GuestSupportCreateRequest. */
 export interface GuestSupportRequest {
   recipientEmail: string;
   title: string;
@@ -69,7 +69,7 @@ export function safeSupportAttachment(url: string | null): string | null {
 export function createGuestSupport(client: ApiClient, request: GuestSupportRequest, signal?: AbortSignal): Promise<SupportCreated> {
   const { turnstileToken, ...form } = request;
   const body = turnstileToken === undefined ? form : { ...form, turnstileToken };
-  return client.request<SupportCreated>('/supports', { method: 'POST', body, signal, anonymous: true });
+  return client.request<SupportCreated>('/supports/guest', { method: 'POST', body, signal, anonymous: true });
 }
 
 export type GuestSupportError = 'verification-required' | 'verification-failed' | 'too-many' | 'other';

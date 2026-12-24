@@ -15,7 +15,7 @@ import {
 } from '../utils/mockSupport';
 
 // Guest inquiry form (SCRUM-122, plan .agents/01-PLAN/261117-0848-turnstile_bot_verification_plan.md §3-4).
-// POST /api/v1/supports. From the third inquiry in an hour the server answers 403 ABUSE_VERIFICATION_REQUIRED; the
+// POST /api/v1/supports/guest. From the third inquiry in an hour the server answers 403 ABUSE_VERIFICATION_REQUIRED; the
 // form then shows a widget (action support_guest) and sends the same request again with `turnstileToken`.
 // Sending is by mode (SCRUM-164, hooks/useGuestSupportSender.ts): the mock server (request layer + utils/mockSupport.ts)
 // or the API. A refused token (403 ABUSE_VERIFICATION_FAILED) keeps the check open; "다시 시도" gets a new token.
