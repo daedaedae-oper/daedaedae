@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.core.env.Environment;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -49,6 +50,7 @@ public class DevAccountInitializer implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final Validator validator;
     private final Clock clock;
+    private final Environment environment;
 
     @Override
     public void run(ApplicationArguments args) {
@@ -60,6 +62,11 @@ public class DevAccountInitializer implements ApplicationRunner {
     public boolean createIfAbsent() {
         if (!properties.enabled()) {
             log.info("[DevAccount] dev-account.enabled=false라 개발자 계정을 만들지 않습니다");
+            return false;
+        }
+        // 환경 변수 DEV_ACCOUNT_ROLE이 dev-account.role에 직접 연결돼 YAML만으로 막을 수 없다.
+        if (environment.matchesProfiles("prod") && properties.role() == Role.ADMIN) {
+            log.error("[DevAccount] prod 프로필에서는 DEV_ACCOUNT_ROLE=ADMIN으로 개발자 계정을 만들 수 없습니다");
             return false;
         }
         if (!properties.hasEmail()) {
