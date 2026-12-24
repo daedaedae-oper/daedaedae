@@ -174,11 +174,15 @@ class SupportGuestBotCheckIntegrationTest {
     }
 
     private ResultActions guest(String turnstileToken, String title) throws Exception {
-        return create(null, body(turnstileToken, title));
+        return create("/api/v1/supports/guest", null, body(turnstileToken, title));
     }
 
     private ResultActions create(String accessToken, String body) throws Exception {
-        var builder = post("/api/v1/supports")
+        return create("/api/v1/supports", accessToken, body);
+    }
+
+    private ResultActions create(String path, String accessToken, String body) throws Exception {
+        var builder = post(path)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .with(request -> {

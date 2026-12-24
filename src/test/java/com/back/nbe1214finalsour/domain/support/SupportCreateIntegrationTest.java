@@ -221,6 +221,129 @@ class SupportCreateIntegrationTest {
                 .noneMatch(key -> key.startsWith("ratelimit:support:ip:"));
     }
 
+    @Test
+    @DisplayName("비회원 전용 경로로 문의를 등록하면 201 RECEIVED이고 user_id 없이 이메일이 암호문으로 저장된다")
+    void guestEndpointCreates() throws Exception {
+        // given
+        String payload = body("  " + EMAIL + " ", "비회원 전용 문의", null);
+
+        // when
+        ResultActions result = createGuest(null, IP_A, payload);
+
+        // then
+        long id = supportId(result
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.status").value("RECEIVED")));
+        Map<String, Object> row = row(id);
+        assertThat(row.get("user_id")).isNull();
+        assertThat(row.get("attach_file_url")).isNull();
+        assertThat((String) row.get("recipient_email")).isNotEqualTo(EMAIL).doesNotContain("example");
+        assertThat(row).containsEntry("status", "RECEIVED").containsEntry("content", "내용입니다");
+
+        CustomerSupport saved = repository.findById(id).orElseThrow();
+        assertThat(saved.getRecipientEmail()).isEqualTo(EMAIL);
+    }
+
+    @Test
+    @DisplayName("비회원 전용 경로에 유효한 회원 토큰을 붙여 호출하면 user_id 없이 비회원 문의로 저장된다")
+    void guestEndpointIgnoresValidToken() throws Exception {
+        // given
+        String payload = body(EMAIL, "유효 토큰 비회원 경로", null);
+
+        // when
+        ResultActions result = createGuest(memberToken, IP_A, payload);
+
+        // then
+        long id = supportId(result.andExpect(status().isCreated()));
+        assertThat(row(id).get("user_id")).isNull();
+    }
+
+    @Test
+    @DisplayName("비회원 전용 경로에 만료된 토큰을 붙여 호출하면 201이고 user_id 없이 저장된다")
+    void guestEndpointIgnoresExpiredToken() throws Exception {
+        // given
+        String payload = body(EMAIL, "만료 토큰 비회원 경로", null);
+
+        // when
+        ResultActions result = createGuest(expiredToken(), IP_A, payload);
+
+        // then
+        long id = supportId(result.andExpect(status().isCreated()));
+        assertThat(row(id).get("user_id")).isNull();
+    }
+
+    @Test
+    @DisplayName("비회원 전용 경로에 attachFileUrl을 보내면 201이고 attach_file_url은 null로 저장된다")
+    void guestEndpointIgnoresAttachFileUrl() throws Exception {
+        // given
+        String payload = body(EMAIL, "첨부 무시 비회원 경로", CDN + "/support/1/a.png");
+
+        // when
+        ResultActions result = createGuest(null, IP_A, payload);
+
+        // then
+        long id = supportId(result.andExpect(status().isCreated()));
+        assertThat(row(id).get("attach_file_url")).isNull();
+    }
+
+    @Test
+    @DisplayName("비회원 전용 경로에 잘못된 입력을 보내면 400 COMMON_INVALID_INPUT이고 저장되지 않는다")
+    void guestEndpointValidation() throws Exception {
+        // given
+        String emptyTitle = body(EMAIL, "", null);
+        String tooLongTitle = body(EMAIL, "가".repeat(101 - TITLE_PREFIX.length()), null);
+        String invalidEmail = body("not-an-email", "이메일 형식 오류", null);
+
+        // when
+        ResultActions emptyTitleResult = createGuest(null, IP_A, emptyTitle);
+        ResultActions tooLongTitleResult = createGuest(null, IP_A, tooLongTitle);
+        ResultActions invalidEmailResult = createGuest(null, IP_A, invalidEmail);
+
+        // then
+        emptyTitleResult.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_INVALID_INPUT"));
+        tooLongTitleResult.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_INVALID_INPUT"));
+        invalidEmailResult.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_INVALID_INPUT"));
+        assertThat(count()).isZero();
+    }
+
+    @Test
+    @DisplayName("같은 IP에서 기존 경로와 비회원 전용 경로를 번갈아 호출하면 합쳐서 5건까지 허용하고 6번째는 429를 반환한다")
+    void guestEndpointsShareIpRateLimit() throws Exception {
+        // given
+        for (int i = 1; i <= MAX_REQUESTS; i++) {
+            ResultActions result = i % 2 == 1
+                    ? create(null, IP_A, body(EMAIL, "교차 비회원 " + i, null))
+                    : createGuest(null, IP_A, body(EMAIL, "교차 비회원 " + i, null));
+            result.andExpect(status().isCreated());
+        }
+
+        // when
+        ResultActions sixth = createGuest(null, IP_A, body(EMAIL, "교차 비회원 초과", null));
+
+        // then
+        sixth.andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("COMMON_TOO_MANY_REQUESTS"));
+        assertThat(count()).isEqualTo(MAX_REQUESTS);
+    }
+
+    private ResultActions createGuest(String accessToken, String ip, String body) throws Exception {
+        var builder = post("/api/v1/supports/guest")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(request -> {
+                    request.setRemoteAddr(ip);
+                    return request;
+                });
+        if (accessToken != null) {
+            builder.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+        }
+        return mockMvc.perform(builder);
+    }
+
     private ResultActions create(String accessToken, String ip, String body) throws Exception {
         var builder = post("/api/v1/supports")
                 .contentType(MediaType.APPLICATION_JSON)
