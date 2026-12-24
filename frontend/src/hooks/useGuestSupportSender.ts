@@ -1,4 +1,4 @@
-// How the guest inquiry form sends (SCRUM-164): the mock server of SCRUM-122, or POST /api/v1/supports.
+// How the guest inquiry form sends (SCRUM-164): the mock server of SCRUM-122, or POST /api/v1/supports/guest.
 // Plan: .agents/01-PLAN/261118-2225-scrum164_guest_support_api.md.
 
 import { useCallback, useMemo, useRef, useState } from 'react';
