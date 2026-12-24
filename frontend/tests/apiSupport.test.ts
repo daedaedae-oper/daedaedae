@@ -147,7 +147,7 @@ test('계약 센서: 문의 경로·요청 필드·봇 확인/한도 오류 코�
   assert.deepEqual(guestFields, ['recipientEmail', 'title', 'content', 'turnstileToken']);
   const request = readJava(new URL('domain/support/dto/SupportCreateRequest.java', root));
   const fields = [...request.matchAll(/(?:^|,)\s*(?:@\w+(?:\([^)]*\))?\s+)*String\s+(\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(fields, ['recipientEmail', 'title', 'content', 'attachFileUrl', 'turnstileToken']);
+  assert.deepEqual(fields, ['recipientEmail', 'title', 'content', 'attachFileUrl']);
   const response = readJava(new URL('domain/support/dto/SupportCreateResponse.java', root));
   assert.match(response, /record SupportCreateResponse\(\s*Long supportId,\s*SupportStatus status\)/);
   const codes = readJava(new URL('global/exception/ErrorCode.java', root));

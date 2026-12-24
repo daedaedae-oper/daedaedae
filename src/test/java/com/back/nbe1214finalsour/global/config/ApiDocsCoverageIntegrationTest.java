@@ -31,7 +31,6 @@ class ApiDocsCoverageIntegrationTest {
             "/api/v1/supports/", "/api/v1/admin/supports/",
             "/api/v1/chat/", "/api/v1/forbidden-words/", "/api/v1/abuse/");
     // SecurityConfig의 목록은 다른 패키지에서 접근할 수 없다.
-    // 인증 선택인 post /api/v1/supports는 넣지 않는다. bearerAuth를 상속해야 Swagger UI가 회원 토큰도 보낸다.
     private static final Set<String> PUBLIC_OPERATIONS = Set.of(
             "post /api/v1/auth/email/code", "post /api/v1/auth/email/verify",
             "post /api/v1/auth/signup", "post /api/v1/auth/login", "post /api/v1/auth/reissue",
