@@ -1,4 +1,4 @@
-// Guest inquiry of the mock server (SCRUM-122). The real endpoint is POST /api/v1/supports; this follows its order:
+// Guest inquiry of the mock server (SCRUM-122). The real endpoint is POST /api/v1/supports/guest; this follows its order:
 // SupportBotCheck (from the third inquiry in an hour, a token is required) runs before SupportRateLimiter
 // (5 per IP per hour, the sixth is 429). Plan .agents/01-PLAN/261117-0848-turnstile_bot_verification_plan.md §3-3.
 // [목업] The mock counts this page's inquiries instead of an IP, has no one-hour window (the demo resets it) and
@@ -33,7 +33,7 @@ export interface SupportForm {
   content: string;
 }
 
-/** Limits of SupportCreateRequest (@NotBlank, @Email, @Size). */
+/** Limits of GuestSupportCreateRequest (@NotBlank, @Email, @Size). */
 export const SUPPORT_FORM_LIMITS = { recipientEmail: 254, title: 100, content: 5000 } as const;
 
 /** The server strips the email before checking it; title and content are sent as typed. */

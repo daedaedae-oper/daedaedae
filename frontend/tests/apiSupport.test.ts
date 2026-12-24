@@ -1,4 +1,4 @@
-// SCRUM-164: the guest inquiry form sends POST /api/v1/supports without a token, answers 403
+// SCRUM-164: the guest inquiry form sends POST /api/v1/supports/guest without a token, answers 403
 // ABUSE_VERIFICATION_REQUIRED with the widget and the same request plus `turnstileToken`, asks for a new token after
 // ABUSE_VERIFICATION_FAILED, and shows the hourly limit on 429.
 import assert from 'node:assert/strict';
@@ -53,7 +53,7 @@ function mount(answers: Array<() => Response>, { signedIn = false } = {}) {
   const turnstile = fakeTurnstile();
   const client = createApiClient({ fetch: (async (input, init) => {
     const url = new URL(String(input), 'http://localhost');
-    if (url.pathname !== '/api/v1/supports' || init?.method !== 'POST') throw new Error(`Unexpected ${init?.method} ${url.pathname}`);
+    if (url.pathname !== '/api/v1/supports/guest' || init?.method !== 'POST') throw new Error(`Unexpected ${init?.method} ${url.pathname}`);
     sent.push({ auth: new Headers(init?.headers).get('Authorization'), body: JSON.parse(String(init?.body)) });
     const answer = answers.shift();
     if (!answer) throw new Error('No answer left');
@@ -141,7 +141,10 @@ test('계약 센서: 문의 경로·요청 필드·봇 확인/한도 오류 코�
   const root = new URL('../../src/main/java/com/back/nbe1214finalsour/', import.meta.url);
   const controller = readJava(new URL('domain/support/controller/SupportController.java', root));
   assert.match(controller, /@RequestMapping\("\/api\/v1\/supports"\)/);
-  assert.match(controller, /@PostMapping\s+@ResponseStatus\(HttpStatus\.CREATED\)/);
+  assert.match(controller, /@PostMapping\("\/guest"\)\s+@ResponseStatus\(HttpStatus\.CREATED\)/);
+  const guestRequest = readJava(new URL('domain/support/dto/GuestSupportCreateRequest.java', root));
+  const guestFields = [...guestRequest.matchAll(/(?:^|,)\s*(?:@\w+(?:\([^)]*\))?\s+)*String\s+(\w+)/gm)].map((m) => m[1]);
+  assert.deepEqual(guestFields, ['recipientEmail', 'title', 'content', 'turnstileToken']);
   const request = readJava(new URL('domain/support/dto/SupportCreateRequest.java', root));
   const fields = [...request.matchAll(/(?:^|,)\s*(?:@\w+(?:\([^)]*\))?\s+)*String\s+(\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(fields, ['recipientEmail', 'title', 'content', 'attachFileUrl', 'turnstileToken']);
