@@ -1,6 +1,5 @@
 package com.back.nbe1214finalsour.domain.item.service;
 
-import com.back.nbe1214finalsour.domain.credit.repository.CreditWallet;
 import com.back.nbe1214finalsour.domain.item.entity.Item;
 import com.back.nbe1214finalsour.domain.item.repository.PotionPurchaseOutcome;
 import com.back.nbe1214finalsour.domain.item.repository.RedisPotionPurchaser;
@@ -23,7 +22,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ContributionPurchaseService {
 
-    private final CreditWallet creditWallet;
     private final RedisPotionPurchaser redisPotionPurchaser;
     private final PotionPurchaseRecorder potionPurchaseRecorder;
     private final Clock clock;
@@ -37,8 +35,7 @@ public class ContributionPurchaseService {
                 .truncatedTo(ChronoUnit.MILLIS);
 
         // Redis 구매 Lua: 기여도 차감 + 효과 적용을 한 번에
-        PotionPurchaseOutcome outcome = this.redisPotionPurchaser.purchase(
-                userId, universityId, item.getId(), item.getPrice(), item.getMultiplier(), expiredAt, idempotencyKey);
+        PotionPurchaseOutcome outcome = this.redisPotionPurchaser.purchase(userId, universityId, item.getId(), item.getPrice(), item.getMultiplier(), expiredAt, idempotencyKey);
         if (outcome.code() == -1) {
             throw new BusinessException(ErrorCode.ITEM_NOT_ENOUGH_SCORE); // 잔여 기여도가 부족하다면 차감없이 400
         }
@@ -60,19 +57,19 @@ public class ContributionPurchaseService {
                         userId, universityId, item.getPrice(), idempotencyKey, outcome.previousEffect());
             } catch (RuntimeException compensateFailure) {
                 e.addSuppressed(compensateFailure);
-                log.error("물약 구매 보상 실패: userId={}, idempotencyKey={}", userId, idempotencyKey, compensateFailure);
+                log.error("물약 구매 보상 실패: userId={}, universityId={}, price={}, idempotencyKey={}",
+                        userId, universityId, item.getPrice(), idempotencyKey, compensateFailure);
             }
             throw e;
         }
 
-        // 기여도 아이템이라 크레딧은 차감되지 않은 현재 값
+
         return new ItemPurchaseResult(
                 saved.getId(),
                 item,
                 saved.getPrice(),
                 saved.getExpiredAt(),
-                myContribScore,
-                this.creditWallet.findBalance(userId)
+                myContribScore
         );
     }
 }

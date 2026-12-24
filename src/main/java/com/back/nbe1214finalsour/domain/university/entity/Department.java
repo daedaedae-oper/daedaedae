@@ -31,7 +31,7 @@ public class Department extends BaseTimeEntity {
     @Column(name = "name", nullable = false, length = 100)
     private String name;
 
-    @Column(name = "total_score", nullable = false)
+    @Column(name = "total_score", nullable = false, updatable = false)
     private Long totalScore = 0L;
 
     @Column(name = "logo_url", length = 500)

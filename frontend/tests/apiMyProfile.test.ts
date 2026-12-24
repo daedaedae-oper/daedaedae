@@ -59,7 +59,7 @@ const STUDENT: MyInfo = {
   department: { id: 41, name: '전산학부' },
   clicker: { level: 2, clickPower: 3, nextLevelRequiredScore: 50 },
   totalContribScore: 1234,
-  totalAttackScore: 7, creditBalance: 0,
+  totalAttackScore: 7,
 };
 
 function PlayerProbe() {

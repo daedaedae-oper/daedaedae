@@ -85,7 +85,7 @@ const fail = (status: number, code: string, message = '서버 연합 오류', da
 const ME: MyInfo = {
   id: 5, nickname: '연합장', email: 'leader@hanyang.ac.kr', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: SCHOOL_ID.hanyang, name: '한양대학교', logoUrl: null }, department: { id: 11, name: '컴퓨터소프트웨어학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0,
 };
 /** 2026-11-19 12:00 KST. */
 const NOW = Date.parse('2026-11-19T03:00:00Z');

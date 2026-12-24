@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 PROFILE = {'id': 501, 'nickname': '검증 학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
            'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
            'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-           'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+           'totalContribScore': 1000, 'totalAttackScore': 0}
 DETAIL = {'id': 8, 'name': '한양대학교', 'logoUrl': None, 'totalScore': 1000, 'rank': 1, 'memberCount': 1,
           'topDepartments': [{'rank': 1, 'id': 1, 'name': '공학과', 'totalScore': 1000}],
           'topContributors': [], 'isMyUniversity': True, 'isMyAlly': False, 'rankChange': None}

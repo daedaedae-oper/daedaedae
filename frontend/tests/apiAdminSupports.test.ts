@@ -48,7 +48,7 @@ const fail = (status: number, code: string, message = '실패', data: unknown = 
 const ADMIN: MyInfo = {
   id: 1, nickname: '운영자', email: 'admin@hanyang.ac.kr', role: 'ADMIN', status: 'ACTIVE', profileImageUrl: null,
   university: { id: SCHOOL_ID.hanyang, name: '한양대학교', logoUrl: null }, department: { id: 11, name: '컴퓨터소프트웨어학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0,
 };
 
 function support(id: number, overrides: Partial<AdminSupportDetail> = {}): AdminSupportDetail {

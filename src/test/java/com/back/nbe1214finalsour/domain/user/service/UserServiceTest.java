@@ -89,7 +89,6 @@ class UserServiceTest {
     @DisplayName("내 정보를 조회하면 Redis 레벨로 clicker를 만든다")
     void getMyInfo_usesRedisLevel() {
         // given: DB의 clickerId는 1이지만 Redis 원본 레벨은 2 (업그레이드 직후, 배치 전)
-        given(user.getCreditBalance()).willReturn(1100L);
         given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
         given(user.getUniversityId()).willReturn(UNIVERSITY_ID);
         given(user.getDepartmentId()).willReturn(DEPARTMENT_ID);
@@ -105,7 +104,6 @@ class UserServiceTest {
         MyInfoResponse response = userService.getMyInfo(USER_ID);
 
         // then
-        assertThat(response.creditBalance()).isEqualTo(1100L);
         assertThat(response.clicker().level()).isEqualTo(2L);
         assertThat(response.clicker().clickPower()).isEqualTo(20);
         assertThat(response.clicker().nextLevelRequiredScore()).isEqualTo(1000L);

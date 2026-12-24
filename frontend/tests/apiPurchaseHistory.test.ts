@@ -37,7 +37,7 @@ after(() => { assets.deregister(); dom.window.close(); });
 
 const ME: MyInfo = { id: 30, nickname: '내역학생', email: 'test@hanyang.ac.kr', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 1, name: '한양대학교', logoUrl: null }, department: { id: 7, name: '소프트웨어학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 100, totalAttackScore: 0, creditBalance: 0 };
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 100, totalAttackScore: 0 };
 const ROW: PurchaseHistoryItem = { userItemId: 991, item: { id: 801, name: '기록 커피', payType: 'CONTRIBUTION' },
   price: 70, createdAt: '2030-01-01T23:59:00Z', expiredAt: '2030-01-02T01:00:00Z' };
 const pageOf = (items: PurchaseHistoryItem[], page = 0, hasNext = false): PurchaseHistoryResponse => ({ items, page, size: 20, totalCount: hasNext ? 21 : items.length, hasNext });
@@ -64,7 +64,7 @@ function mount(options: { signedIn?: boolean; history?: (page: number, call: Cal
     if (url.pathname.endsWith('/auth/reissue')) return options.signedIn === false ? fail(401, 'AUTH_INVALID_REFRESH_TOKEN') : ok({ accessToken: 'member-a', expiresInSeconds: 3600 });
     if (url.pathname.endsWith('/items')) return ok([{ id: 801, name: '기록 커피', content: '커피', type: 'MULTIPLIER', payType: 'CONTRIBUTION', price: 70, durationSeconds: 60 }]);
     if (url.pathname.endsWith('/items/me/active')) return ok(effect);
-    if (url.pathname.endsWith('/purchase')) return options.buy ? options.buy() : ok({ userItemId: 992, item: ROW.item, price: 70, expiredAt: ROW.expiredAt, myContribScore: 30, myCreditBalance: 0 }, 201);
+    if (url.pathname.endsWith('/purchase')) return options.buy ? options.buy() : ok({ userItemId: 992, item: ROW.item, price: 70, expiredAt: ROW.expiredAt, myContribScore: 30 }, 201);
     throw new Error(`Unexpected path: ${url.pathname}`);
   }) as typeof fetch });
   const queryClient = createQueryClient(); clients.push(queryClient);
@@ -98,14 +98,14 @@ test('GET 페이지 계약·인증·기본 크기 20·AbortSignal을 공통 클�
   assert.equal(called?.init?.signal, abort.signal); assert.equal(new Headers(called?.init?.headers).get('Authorization'), 'Bearer member');
 });
 
-test('서버 순서·실결제 금액·결제 단위·KST 시각·nullable 상품/만료일·0원을 표시한다', async () => {
+test('서버 순서·사용 기여도·KST 시각·nullable 상품/만료일·0원을 표시한다', async () => {
   const unknown = { ...ROW, userItemId: 993, item: null, price: 3900, expiredAt: null };
-  const credit = { ...ROW, userItemId: 992, item: { id: 802, name: '로고 변경권', payType: 'CREDIT' as const }, price: 0, expiredAt: null };
-  mount({ strict: true, history: async () => ok(pageOf([unknown, credit, ROW])) });
+  const logo = { ...ROW, userItemId: 992, item: { id: 802, name: '로고 변경권', payType: 'CONTRIBUTION' as const }, price: 0, expiredAt: null };
+  mount({ strict: true, history: async () => ok(pageOf([unknown, logo, ROW])) });
   await waitFor(() => assert.equal(rowText().length, 3));
-  assert.match(rowText()[0], /상품 정보 없음.*3,900.*결제 수단 확인 불가.*만료일 없음/);
-  assert.match(rowText()[1], /로고 변경권.*0 크레딧/);
-  assert.match(rowText()[2], /기록 커피.*70 점 \(기여도\).*2030.*1.*2.*오전 8:59/);
+  assert.match(rowText()[0], /상품 정보 없음.*사용 기여도3,900점.*만료일 없음/);
+  assert.match(rowText()[1], /로고 변경권.*사용 기여도0점/);
+  assert.match(rowText()[2], /기록 커피.*사용 기여도70점.*2030.*1.*2.*오전 8:59/);
   assert.equal(screen.getAllByRole('listitem').length, 3);
   assert.equal(document.querySelector('time')?.getAttribute('datetime'), ROW.createdAt);
 });

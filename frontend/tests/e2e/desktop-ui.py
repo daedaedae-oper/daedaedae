@@ -727,7 +727,7 @@ def api_own_tag_cases(browser, url):
                            'university': {'id': school_id, 'name': name, 'logoUrl': None},
                            'department': {'id': 1, 'name': '공학과'},
                            'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-                           'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+                           'totalContribScore': 1000, 'totalAttackScore': 0}
                 entries = [{'rank': 1, 'universityId': school_id, 'name': name, 'logoUrl': None,
                             'totalScore': 1000, 'libraries': []}]
                 data = {'/auth/reissue': {'accessToken': 'layout-fixture', 'expiresInSeconds': 3600},
@@ -765,7 +765,7 @@ def api_shelf(browser, args):
     profile = {'id': 501, 'nickname': '검증학생', 'email': 'student@example.test', 'role': 'USER', 'status': 'ACTIVE',
                'profileImageUrl': None, 'university': {'id': 8, 'name': '한양대학교', 'logoUrl': None},
                'department': {'id': 1, 'name': '공학과'}, 'clicker': {'level': 1, 'clickPower': 1, 'nextLevelRequiredScore': 200},
-               'totalContribScore': 1000, 'totalAttackScore': 0, 'creditBalance': 0}
+               'totalContribScore': 1000, 'totalAttackScore': 0}
     item = {'id': 3, 'name': '테스트 커피', 'content': '검증용 아이템', 'type': 'MULTIPLIER', 'payType': 'CONTRIBUTION',
             'price': 120, 'durationSeconds': 30}
     long_item = {**item, 'id': 4,

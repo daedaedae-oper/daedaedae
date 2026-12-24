@@ -22,7 +22,7 @@ after(() => dom.window.close());
 
 const ME: MyInfo = { id: 10, nickname: '학생', email: 'a@example.test', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 1, name: '내 학교', logoUrl: null }, department: { id: 7, name: '학과' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 30, totalAttackScore: 0, creditBalance: 0 };
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 30, totalAttackScore: 0 };
 const school = { id: 4, name: '대상 학교', score: 1234, isMine: false };
 const alliance = { id: 20, name: '테스트 연합', status: 'ACTIVE', joinable: true };
 const ok = (data: unknown) => new Response(JSON.stringify({ code: 'SUCCESS', message: '성공', data }), { status: 200 });

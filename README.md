@@ -37,11 +37,15 @@
 | Infra | ![AWS](https://img.shields.io/badge/AWS-232F3E?logo=amazonwebservices&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white) ![Prometheus 3.5.0](https://img.shields.io/badge/Prometheus_3.5.0-E6522C?logo=prometheus&logoColor=white) ![Grafana 12.1.0](https://img.shields.io/badge/Grafana_12.1.0-F46800?logo=grafana&logoColor=white)                              |
 | Test | ![JUnit5](https://img.shields.io/badge/JUnit_5-25A162?logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-291A3F?logo=testcontainers&logoColor=white) ![Floci 2.5.0](https://img.shields.io/badge/Floci_2.5.0-F79400?logo=testcontainers&logoColor=white)                                                                                                                                                                                                                                 |
 
-## 아키텍처
+## 2026.12.14 ~ 2027.02.18 아키텍처(GCP)
+
+<img src="docs/images/architecture3.png" width="700" alt="아키텍처3" />
+
+## 2026.11.11 ~ 2026.12.07 아키텍처(AWS)
 
 <img src="docs/images/architecture.png" width="700" alt="아키텍처" />
 
-## 실제 운영 아키텍처
+## 2027.02.19 ~ 아키텍처(Oracle Cloud)
 
 <img src="docs/images/architecture2.png" width="700" alt="아키텍처2" />
 
@@ -60,12 +64,11 @@
 │   │   │   │   ├── user            # 내 정보, 관리자 회원 관리, 개발·부하 테스트 계정
 │   │   │   │   ├── university      # 학교·학과, 랭킹, 지도
 │   │   │   │   ├── click           # 클릭·공격·지원, 점수 1분 배치
+│   │   │   │   ├── campus          # 내 캠퍼스 화면 통합 조회
 │   │   │   │   ├── abuse           # 매크로 의심 시 봇 확인
 │   │   │   │   ├── clicker         # 클리커 레벨표, 업그레이드
 │   │   │   │   ├── item            # 상점: 물약·로고 변경권(학교·학과·개인), 로고 이미지 S3 업로드
 │   │   │   │   ├── userItem        # 구매 이력
-│   │   │   │   ├── payment         # 크레딧 충전 (토스페이먼츠 결제 승인·실패·정리)
-│   │   │   │   ├── credit          # 크레딧 잔액·사용 내역
 │   │   │   │   ├── contribution    # 기여도 잔액 조회
 │   │   │   │   ├── alliance        # 연합, 연합 대결·정산
 │   │   │   │   ├── chat            # 학교·연합 채팅 (WebSocket)

@@ -32,7 +32,7 @@ afterEach(() => { cleanup(); for (const client of clients.splice(0)) client.clea
 after(() => { assets.deregister(); dom.window.close(); });
 const ME: MyInfo = { id: 30, nickname: '문의학생', email: 'test@hanyang.ac.kr', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 1, name: '한양대학교', logoUrl: null }, department: { id: 7, name: '소프트웨어학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 100, totalAttackScore: 0, creditBalance: 0 };
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 100, totalAttackScore: 0 };
 const DETAIL: SupportDetail = { supportId: 101, title: '테스트 문의', content: '첫째 줄\n둘째 줄', attachFileUrl: null,
   status: 'RECEIVED', answer: null, createdAt: '2030-01-01T23:59:00Z' };
 const pageOf = (items: SupportDetail[] = [], page = 0, hasNext = false): SupportListResponse => ({ items, page, size: 20, totalCount: hasNext ? 21 : items.length, hasNext });

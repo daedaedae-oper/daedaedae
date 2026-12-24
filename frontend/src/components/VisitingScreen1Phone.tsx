@@ -204,7 +204,7 @@ export function VisitCampusScreen({
           onToggleSound={toggleSound}
           onOpenRankings={() => onNavigateTab('rankings')}
         /></div></div>
-        {wideApplied && <CompactCampusHud mode="visit" schoolName={school.name} schoolInitial={school.firstSyllable} schoolId={school.id} badgeColor={school.badgeColor} score={school.score} rank={school.rank} rankDelta={school.rankChange} onOpenRankings={() => onNavigateTab('rankings')} />}
+        {wideApplied && <CompactCampusHud mode="visit" schoolName={school.name} schoolInitial={school.firstSyllable} schoolLogoUrl={school.logoUrl} schoolId={school.id} badgeColor={school.badgeColor} score={school.score} rank={school.rank} rankDelta={school.rankChange} onOpenRankings={() => onNavigateTab('rankings')} />}
       </>}
       previewBar={attackMode && attacks
         ? <VisitAttackBar attacks={attacks} schoolId={school.id} onBackToMySchool={onBackToMySchool} kind={actionKind} compact={serviceVisit} />

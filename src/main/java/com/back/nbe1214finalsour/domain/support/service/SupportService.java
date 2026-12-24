@@ -1,5 +1,6 @@
 package com.back.nbe1214finalsour.domain.support.service;
 
+import com.back.nbe1214finalsour.domain.support.dto.GuestSupportCreateRequest;
 import com.back.nbe1214finalsour.domain.support.dto.SupportCreateRequest;
 import com.back.nbe1214finalsour.domain.support.dto.SupportCreateResponse;
 import com.back.nbe1214finalsour.domain.support.dto.SupportDetailResponse;
@@ -39,22 +40,69 @@ public class SupportService {
      */
     @Transactional
     public SupportCreateResponse create(@Nullable Long userId, String clientIp, SupportCreateRequest request) {
-        String attachFileUrl = request.attachFileUrl();
         if (userId == null) {
-            if (attachFileUrl != null) {
+            if (request.attachFileUrl() != null) {
                 throw new BusinessException(ErrorCode.SUPPORT_ATTACHMENT_NOT_ALLOWED);
             }
-            botCheck.checkGuest(clientIp, request.turnstileToken());
-            rateLimiter.checkGuest(clientIp);
-        } else {
-            if (attachFileUrl != null && !attachmentUrlPolicy.isAllowed(attachFileUrl, userId)) {
-                throw new BusinessException(ErrorCode.FILE_INVALID_URL, "문의 첨부 주소 규칙 위반 userId=" + userId);
-            }
-            rateLimiter.checkMember(userId);
+            return saveGuest(clientIp, request.recipientEmail(), request.title(), request.content(),
+                    request.turnstileToken());
         }
+        return saveMember(userId, request);
+    }
 
+    /**
+     * 회원 문의를 접수한다. 첨부 검사 → 횟수 한도 → 저장 순서다.
+     *
+     * <p>정지·차단 회원도 등록할 수 있다. 이용 제한에 대한 문의가 이 경로로 들어오기 때문이다.
+     *
+     * @throws BusinessException 400 {@code FILE_INVALID_URL} 허용되지 않은 첨부 주소,
+     *                           429 {@code COMMON_TOO_MANY_REQUESTS} 한도 초과
+     */
+    @Transactional
+    public SupportCreateResponse createMember(Long userId, SupportCreateRequest request) {
+        return saveMember(userId, request);
+    }
+
+    /**
+     * 비회원 문의를 접수한다. 봇 확인 → 횟수 한도 → 저장 순서다. 봇 확인에 걸린 요청은 한도를 쓰지 않는다.
+     *
+     * @throws BusinessException 403 {@code ABUSE_VERIFICATION_REQUIRED}·{@code ABUSE_VERIFICATION_FAILED}
+     *                           비회원 봇 확인, 429 {@code COMMON_TOO_MANY_REQUESTS} 한도 초과
+     */
+    @Transactional
+    public SupportCreateResponse createGuest(String clientIp, GuestSupportCreateRequest request) {
+        return saveGuest(clientIp, request.recipientEmail(), request.title(), request.content(),
+                request.turnstileToken());
+    }
+
+    private SupportCreateResponse saveMember(Long userId, SupportCreateRequest request) {
+        String attachFileUrl = request.attachFileUrl();
+        if (attachFileUrl != null && !attachmentUrlPolicy.isAllowed(attachFileUrl, userId)) {
+            throw new BusinessException(ErrorCode.FILE_INVALID_URL, "문의 첨부 주소 규칙 위반 userId=" + userId);
+        }
+        rateLimiter.checkMember(userId);
+        return save(userId, request.recipientEmail(), request.title(), request.content(), attachFileUrl);
+    }
+
+    private SupportCreateResponse saveGuest(
+            String clientIp,
+            String recipientEmail,
+            String title,
+            String content,
+            @Nullable String turnstileToken) {
+        botCheck.checkGuest(clientIp, turnstileToken);
+        rateLimiter.checkGuest(clientIp);
+        return save(null, recipientEmail, title, content, null);
+    }
+
+    private SupportCreateResponse save(
+            @Nullable Long userId,
+            String recipientEmail,
+            String title,
+            String content,
+            @Nullable String attachFileUrl) {
         CustomerSupport support = repository.save(CustomerSupport.receive(
-                userId, request.recipientEmail(), request.title(), request.content(), attachFileUrl));
+                userId, recipientEmail, title, content, attachFileUrl));
         return new SupportCreateResponse(support.getId(), support.getStatus());
     }
 

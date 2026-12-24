@@ -49,7 +49,7 @@ const WRONG_PASSWORD = () => fail(400, 'USER_INVALID_PASSWORD', '비밀번호가
 const STUDENT: MyInfo = {
   id: 3, nickname: '카이새내기', email: 'student@kaist.ac.kr', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: SCHOOL_ID.kaist, name: 'KAIST', logoUrl: null }, department: { id: 41, name: '전산학부' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0, creditBalance: 0,
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 10 }, totalContribScore: 0, totalAttackScore: 0,
 };
 const OLD = 'OldPass1!';
 const NEW = 'NewPass2@';

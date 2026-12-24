@@ -15,7 +15,7 @@ export interface MySchoolRank {
   rank: number | null;
   /** Badge text (▲n, ▼n, -); null hides it. */
   change: string | null;
-  /** Snapshot paired with the rank; null when there is no own-school row. */
+  /** Live game total once the school score query has resolved. */
   score: number | null;
   scoreStatus: 'ready' | 'loading' | 'failed' | 'unranked';
   retry?: () => void;
@@ -28,8 +28,8 @@ function useMockMySchoolRank(schoolScore: number, schoolId: SchoolId): MySchoolR
   }, [schoolScore, schoolId]);
 }
 
-// The demo score is not the server's, so the API mode ignores it.
-export function useApiMySchoolRank(_schoolScore: number, _schoolId: SchoolId): MySchoolRank {
+// ApiSchoolScoreSync and click responses keep the game total current between rank polls.
+export function useApiMySchoolRank(schoolScore: number, _schoolId: SchoolId): MySchoolRank {
   const signedIn = useAuthSession().status === 'signed-in';
   const me = useMyInfo().data;
   const viewerId = me?.id ?? null;
@@ -42,7 +42,7 @@ export function useApiMySchoolRank(_schoolScore: number, _schoolId: SchoolId): M
     return {
       rank: null,
       change: null,
-      score: offListScore.data ?? null,
+      score: offListScore.data === undefined ? null : schoolScore,
       scoreStatus: offListScore.data !== undefined ? 'unranked' : offListScore.isError ? 'failed' : 'loading',
       retry: () => { void offListScore.refetch(); },
     };
@@ -51,7 +51,7 @@ export function useApiMySchoolRank(_schoolScore: number, _schoolId: SchoolId): M
   return {
     rank: mine?.rank ?? null,
     change: formatRankChange(mine?.rankChange),
-    score: mine?.totalScore ?? null,
+    score: mine === undefined ? null : schoolScore,
     scoreStatus: schoolScoreStatus(mine, ranking.isError),
     retry: () => { void ranking.refetch(); },
   };

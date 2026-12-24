@@ -12,7 +12,7 @@ public class UserItemTest {
 
     private static final Item UNIVERSITY_LOGO = new Item(
             3L, "학교 로고 변경권", "우리 학교 로고 변경",
-            ItemType.LOGO_UNIVERSITY, PayType.CREDIT, 3900L, null, null);
+            ItemType.LOGO_UNIVERSITY, PayType.CONTRIBUTION, 3900L, null, null);
 
     private static final String LOGO_URL = "https://cdn.devcproject.cloud/custom-logo/1/abc.png";
 

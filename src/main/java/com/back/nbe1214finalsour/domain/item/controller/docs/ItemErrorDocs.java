@@ -16,8 +16,7 @@ final class ItemErrorDocs {
 
     static final String PURCHASE_BAD_REQUEST = """
             `COMMON_INVALID_INPUT` Idempotency-Key 헤더가 없거나 UUID 형식이 아님 / \
-            `ITEM_NOT_ENOUGH_SCORE` 물약 구매에 필요한 기여도 부족 / \
-            `ITEM_NOT_ENOUGH_CREDIT` 로고 변경권 구매에 필요한 크레딧 부족 / \
+            `ITEM_NOT_ENOUGH_SCORE` 아이템 구매에 필요한 기여도 부족 / \
             `ITEM_LOGO_IMAGE_REQUIRED` 로고 아이템인데 logoImage 없음 / \
             `ITEM_LOGO_IMAGE_TOO_LARGE` 5MB 초과 / \
             `ITEM_LOGO_IMAGE_INVALID_TYPE` 파일 내용이 PNG·JPG·WEBP가 아님""";
@@ -26,7 +25,7 @@ final class ItemErrorDocs {
 
     static final String DUPLICATE_PURCHASE = """
             `ITEM_DUPLICATE_PURCHASE` 같은 Idempotency-Key로 다시 요청함. \
-            물약은 5분 안의 재요청, 로고 변경권은 이미 성공한 키면 언제든""";
+            5분 안의 재요청만 막는다""";
 
     private ItemErrorDocs() {
     }

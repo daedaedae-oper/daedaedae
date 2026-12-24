@@ -28,7 +28,7 @@ const { userKeys } = await import('../src/api/users');
 const { allianceKeys } = await import('../src/api/alliances');
 const user = { id: 501, nickname: '검증 학생', email: 'test@example.test', role: 'USER', status: 'ACTIVE', profileImageUrl: null,
   university: { id: 8, name: '한양대학교', logoUrl: null }, department: { id: 1, name: '공학과' },
-  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 200 }, totalContribScore: 1000, totalAttackScore: 0, creditBalance: 0 };
+  clicker: { level: 1, clickPower: 1, nextLevelRequiredScore: 200 }, totalContribScore: 1000, totalAttackScore: 0 };
 const mine = { id: 25, name: '우리연합', status: 'IN_MATCH', durationHours: 24, expiredAt: '2099-01-01T00:00:00Z', totalScore: 0 };
 const match = { id: 31, allianceAId: 25, allianceBId: 26, winnerAllianceId: null, status: 'IN_PROGRESS', durationHours: 3,
   requestExpiredAt: '2099-01-01T00:00:00Z', scheduledStartAt: null, startedAt: '2026-01-01T00:00:00Z', endedAt: '2099-01-02T00:00:00Z', aScore: 40, bScore: 25 };
@@ -189,4 +189,24 @@ test('접은 캠퍼스에서 대결 점수 띠와 클릭 오류 알림이 접근
   const alert = await screen.findByRole('alert', {}, { timeout: 5000 });
   assert.ok(!alert.closest('[inert]'));
   assert.match(alert.textContent ?? '', /클릭 오류/);
+});
+
+test('학교 로고를 산 뒤 내 정보가 갱신되면 메인 화면의 학교 배지도 새 로고로 바뀐다', async () => {
+  // given: 아직 로고를 사지 않은 학교의 회원이 메인 화면을 보고 있다
+  const logoUrl = 'https://example.org/school-logo.png';
+  let current: unknown = user;
+  const client = createApiClient({ fetch: (async (input) =>
+    ok(new URL(String(input), 'http://localhost').pathname.endsWith('/users/me') ? current : null)) as typeof fetch });
+  client.session.signIn('test');
+  queryClient.setQueryData(userKeys.me, user);
+  const view = render(React.createElement(ApiProvider, { client, queryClient, children: React.createElement(App) }));
+  const badgeLogo = () => view.container.querySelector('.game-campus-hud')?.querySelector(`img[src="${logoUrl}"]`) ?? null;
+  assertAbsent(badgeLogo());
+
+  // when: 구매 성공 뒤 다시 불러온 내 정보에 새 학교 로고가 있다
+  current = { ...user, university: { ...user.university, logoUrl } };
+  await act(() => queryClient.invalidateQueries({ queryKey: userKeys.me }));
+
+  // then
+  await waitFor(() => assert.ok(badgeLogo()));
 });

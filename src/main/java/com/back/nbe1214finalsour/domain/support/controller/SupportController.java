@@ -1,6 +1,7 @@
 package com.back.nbe1214finalsour.domain.support.controller;
 
 import com.back.nbe1214finalsour.domain.support.controller.docs.SupportErrorDocs;
+import com.back.nbe1214finalsour.domain.support.dto.GuestSupportCreateRequest;
 import com.back.nbe1214finalsour.domain.support.dto.SupportCreateRequest;
 import com.back.nbe1214finalsour.domain.support.dto.SupportCreateResponse;
 import com.back.nbe1214finalsour.domain.support.dto.SupportDetailResponse;
@@ -13,6 +14,7 @@ import com.back.nbe1214finalsour.global.security.AuthUser;
 import com.back.nbe1214finalsour.global.security.jwt.JwtAuthenticationFilter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -74,6 +76,33 @@ public class SupportController {
         rejectInvalidToken(servletRequest);
         Long userId = authUser == null ? null : authUser.userId();
         return ApiResponse.ok(supportService.create(userId, servletRequest.getRemoteAddr(), request));
+    }
+
+    /**
+     * 비회원 문의 등록. 인증 불필요 경로이므로 Authorization 헤더가 붙어 와도 무시하고 비회원 문의로 저장한다.
+     * 비회원 한도는 {@code getRemoteAddr()}로 센다 (프록시 뒤 실제 IP는 {@code server.forward-headers-strategy}).
+     */
+    @Operation(summary = "비회원 문의 등록", description = """
+            인증 불필요: 토큰이 붙어 와도 무시하고 비회원 문의로 등록한다.
+            IP별로 첫 등록부터 기본 1시간에 5건까지 등록할 수 있다 (설정 가능).
+            첨부는 받지 않으며, 봇 확인이 켜져 있으면 기본 3번째 문의부터 확인이 필요하다.
+            """)
+    @SecurityRequirements
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "등록 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+                    description = SupportErrorDocs.INVALID_INPUT),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+                    description = "`ABUSE_VERIFICATION_REQUIRED` 봇 확인 필요 / `ABUSE_VERIFICATION_FAILED` 봇 확인 실패"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
+                    description = "`COMMON_TOO_MANY_REQUESTS` 문의 등록 한도 초과")
+    })
+    @PostMapping("/guest")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<SupportCreateResponse> createGuest(
+            @Valid @RequestBody GuestSupportCreateRequest request,
+            HttpServletRequest servletRequest) {
+        return ApiResponse.ok(supportService.createGuest(servletRequest.getRemoteAddr(), request));
     }
 
     /** 내 문의 목록. 최신순, size 최대 100 */

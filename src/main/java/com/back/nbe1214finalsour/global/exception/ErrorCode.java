@@ -57,6 +57,10 @@ public enum ErrorCode {
     USER_SUSPENDED(HttpStatus.FORBIDDEN, "USER_SUSPENDED", "이용이 제한된 계정입니다."),
     USER_INVALID_PASSWORD(HttpStatus.BAD_REQUEST, "USER_INVALID_PASSWORD", "비밀번호가 올바르지 않습니다."),
 
+    // ===== REPORT =====
+    REPORT_SELF(HttpStatus.BAD_REQUEST, "REPORT_SELF", "자기 자신을 신고할 수 없습니다."),
+    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND", "신고 내역을 찾을 수 없습니다."),
+
     // ===== SUPPORT (1번, 추가 명세 §3-8·§3-9) =====
     SUPPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "SUPPORT_NOT_FOUND", "문의를 찾을 수 없습니다."),
     SUPPORT_NOT_OWNER(HttpStatus.FORBIDDEN, "SUPPORT_NOT_OWNER", "본인의 문의만 조회할 수 있습니다."),
@@ -107,18 +111,12 @@ public enum ErrorCode {
     GUEST_OWN_UNIVERSITY(HttpStatus.BAD_REQUEST, "GUEST_OWN_UNIVERSITY", "자기 학교 방명록에는 작성할 수 없습니다."),
     GUEST_TOO_FREQUENT(HttpStatus.TOO_MANY_REQUESTS, "GUEST_TOO_FREQUENT", "방명록은 회원당 1분에 1개만 작성할 수 있습니다."),
 
-    // ===== CLICKER / ITEM / PAY (4번) =====
-    PAY_ALREADY_PROCESSED(HttpStatus.CONFLICT, "PAY_ALREADY_PROCESSED", "이미 처리된 결제입니다."),
-    PAY_INVALID_AMOUNT(HttpStatus.BAD_REQUEST, "PAY_INVALID_AMOUNT", "허용되지 않은 충전 금액입니다."),
-    PAY_ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "PAY_ORDER_NOT_FOUND", "결제 주문을 찾을 수 없습니다."),
+    // ===== CLICKER / ITEM (4번) =====
     CLICKER_MAX_LEVEL(HttpStatus.BAD_REQUEST, "CLICKER_MAX_LEVEL", "이미 최고 레벨입니다."),
-    PAY_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "PAY_AMOUNT_MISMATCH", "결제 금액이 주문 금액과 다릅니다."),
-    PAY_CONFIRM_FAILED(HttpStatus.BAD_REQUEST, "PAY_CONFIRM_FAILED", "결제 승인이 거절되었습니다."),
     CLICKER_NOT_ENOUGH_SCORE(HttpStatus.BAD_REQUEST, "CLICKER_NOT_ENOUGH_SCORE", "업그레이드에 필요한 기여도가 부족합니다."),
     CLICKER_UPGRADE_CONFLICT(HttpStatus.CONFLICT, "CLICKER_UPGRADE_CONFLICT", "다른 업그레이드 요청이 먼저 처리되었습니다. 다시 시도해주세요."),
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "아이템을 찾을 수 없습니다."),
     ITEM_NOT_ENOUGH_SCORE(HttpStatus.BAD_REQUEST, "ITEM_NOT_ENOUGH_SCORE", "아이템 구매에 필요한 기여도가 부족합니다."),
-    ITEM_NOT_ENOUGH_CREDIT(HttpStatus.BAD_REQUEST, "ITEM_NOT_ENOUGH_CREDIT", "아이템 구매에 필요한 크레딧이 부족합니다."),
     ITEM_LOGO_IMAGE_REQUIRED(HttpStatus.BAD_REQUEST, "ITEM_LOGO_IMAGE_REQUIRED", "로고 아이템은 로고 이미지가 필요합니다."),
     ITEM_LOGO_IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "ITEM_LOGO_IMAGE_TOO_LARGE", "로고 이미지는 5MB 이하만 올릴 수 있습니다."),
     ITEM_LOGO_IMAGE_INVALID_TYPE(HttpStatus.BAD_REQUEST, "ITEM_LOGO_IMAGE_INVALID_TYPE", "로고 이미지는 PNG, JPG, WEBP만 올릴 수 있습니다."),

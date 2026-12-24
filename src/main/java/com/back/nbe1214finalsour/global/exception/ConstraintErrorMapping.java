@@ -1,9 +1,10 @@
 package com.back.nbe1214finalsour.global.exception;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 
 /**
  * DB 제약 이름 → {@link ErrorCode} (API 명세서 §1 "DB 제약 → 에러 코드" 표).
@@ -21,9 +22,8 @@ public final class ConstraintErrorMapping {
             "uk_alliance_university_active", ErrorCode.ALLY_APPLICATION_PENDING,
             "uk_alliance_university_one_accepted", ErrorCode.ALLY_UNIVERSITY_ALREADY_JOINED,
             "uk_alliance_match_requested_pair", ErrorCode.MATCH_ALREADY_REQUESTED,
-            "pk_guest_book_like", ErrorCode.GUEST_ALREADY_LIKED,
-            "uk_credit_history_payment", ErrorCode.PAY_ALREADY_PROCESSED,
-            "uk_credit_history_user_idempotency_key", ErrorCode.ITEM_DUPLICATE_PURCHASE);
+            "pk_guest_book_like", ErrorCode.GUEST_ALREADY_LIKED
+    );
 
     private ConstraintErrorMapping() {
     }

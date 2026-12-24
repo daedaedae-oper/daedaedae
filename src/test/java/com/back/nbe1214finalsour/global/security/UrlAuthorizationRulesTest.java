@@ -211,6 +211,23 @@ class UrlAuthorizationRulesTest {
     }
 
     @Test
+    @DisplayName("비회원 문의 등록은 익명이나 만료된 토큰으로 호출하면 보안 규칙을 통과한다")
+    void guestSupportCreateIsPublic() throws Exception {
+        // given
+        Row guestCreate = new Row(HttpMethod.POST, "/api/v1/supports/guest", Auth.PUBLIC);
+
+        // when
+        ResultActions anonymous = perform(guestCreate, null);
+        ResultActions expired = perform(guestCreate, expiredToken());
+
+        // then
+        anonymous.andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+        expired.andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
     @DisplayName("채팅 WebSocket 핸드셰이크 GET /ws만 토큰 없이 통과한다 (인증은 STOMP CONNECT, SCRUM-128)")
     void websocketHandshakeIsPublic() throws Exception {
         // 이 슬라이스에는 WebSocket 핸들러가 없으므로 보안 규칙을 통과하면 404다
@@ -234,18 +251,6 @@ class UrlAuthorizationRulesTest {
                 // 표에 없는 API (MVP 이후 기능)
                 new Row(HttpMethod.GET, "/api/v1/alliances", Auth.REQUIRED),
                 new Row(HttpMethod.GET, "/api/v1/campus/me", Auth.REQUIRED),
-                // 크레딧 충전 주문 생성 (추가 명세 §3-10). 로그인 필요
-                new Row(HttpMethod.POST, "/api/v1/payments", Auth.REQUIRED),
-                // 결제 실패 기록 (추가 명세 §3-10). 로그인 필요
-                new Row(HttpMethod.POST, "/api/v1/payments/fail", Auth.REQUIRED),
-                // 결제 승인 (추가 명세 §3-10). 로그인 필요
-                new Row(HttpMethod.POST, "/api/v1/payments/confirm", Auth.REQUIRED),
-                // 결제 상태 조회 (추가 명세 §3-10). 로그인 필요, 본인 주문만
-                new Row(HttpMethod.GET, "/api/v1/payments/b6f1e2d3-8a7c-4b5e-9f0a-1c2d3e4f5a6b", Auth.REQUIRED),
-                // 결제 내역 (추가 명세 §3-10). 로그인 필요, 본인 주문만
-                new Row(HttpMethod.GET, "/api/v1/payments/me", Auth.REQUIRED),
-                // 크레딧 내역 (추가 명세 §3-11). 로그인 필요, 본인 내역만
-                new Row(HttpMethod.GET, "/api/v1/credits/me/history", Auth.REQUIRED),
                 // 같은 경로라도 공개된 메서드만 공개
                 new Row(HttpMethod.POST, "/api/v1/clickers", Auth.REQUIRED),
                 new Row(HttpMethod.GET, "/api/v1/auth/login", Auth.REQUIRED),

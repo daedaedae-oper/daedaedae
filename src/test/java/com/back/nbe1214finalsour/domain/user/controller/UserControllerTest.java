@@ -1,22 +1,5 @@
 package com.back.nbe1214finalsour.domain.user.controller;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.startsWith;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse;
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse.ClickerInfo;
 import com.back.nbe1214finalsour.domain.user.dto.MyInfoResponse.DepartmentInfo;
@@ -26,16 +9,8 @@ import com.back.nbe1214finalsour.domain.user.service.UserService;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import com.back.nbe1214finalsour.global.exception.GlobalExceptionHandler;
-import com.back.nbe1214finalsour.global.security.ApiAccessDeniedHandler;
-import com.back.nbe1214finalsour.global.security.ApiAuthenticationEntryPoint;
-import com.back.nbe1214finalsour.global.security.ApiResponseWriter;
-import com.back.nbe1214finalsour.global.security.AuthUser;
-import com.back.nbe1214finalsour.global.security.CorsConfig;
-import com.back.nbe1214finalsour.global.security.LoginSessionStore;
-import com.back.nbe1214finalsour.global.security.Role;
-import com.back.nbe1214finalsour.global.security.SecurityConfig;
+import com.back.nbe1214finalsour.global.security.*;
 import com.back.nbe1214finalsour.global.security.jwt.JwtProvider;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,6 +27,19 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
 @Import({
@@ -201,7 +189,7 @@ class UserControllerTest {
     private static MyInfoResponse myInfo(String nickname, String profileImageUrl) {
         return new MyInfoResponse(1024L, nickname, "student@snu.ac.kr", Role.USER, UserStatus.ACTIVE, profileImageUrl,
                 new UniversityInfo(12L, "서울대학교", null), new DepartmentInfo(301L, "컴퓨터공학부"),
-                new ClickerInfo(1L, 10, 300L), 0, 0, 0);
+                new ClickerInfo(1L, 10, 300L), 0, 0);
     }
 
     // ===== 비밀번호 변경 (SCRUM-78) =====

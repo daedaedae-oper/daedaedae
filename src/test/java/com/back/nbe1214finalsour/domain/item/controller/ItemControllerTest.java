@@ -63,7 +63,7 @@ public class ItemControllerTest {
             new Item(2L, "4배 물약", "1시간 동안 클릭 점수 4배", ItemType.MULTIPLIER, PayType.CONTRIBUTION, 1000L, 3600, 4.0);
 
     private static final Item UNIVERSITY_LOGO =
-            new Item(3L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CREDIT, 3900L, null, null);
+            new Item(3L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CONTRIBUTION, 3900L, null, null);
 
     private static final byte[] PNG_BYTES = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 1, 2};
 
@@ -103,7 +103,7 @@ public class ItemControllerTest {
         // given
         given(itemService.getItems()).willReturn(List.of(
                 new Item(1L, "2배 클릭", "10분 동안 클릭 점수 2배", ItemType.MULTIPLIER, PayType.CONTRIBUTION, 3000L, 600, 2.0),
-                new Item(2L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CREDIT, 3900L, null, null)
+                new Item(2L, "학교 로고 변경권", "우리 학교 로고 변경", ItemType.LOGO_UNIVERSITY, PayType.CONTRIBUTION, 3900L, null, null)
         ));
 
         // when & then: 토큰 없이 요청
@@ -120,7 +120,7 @@ public class ItemControllerTest {
                 .andExpect(jsonPath("$.data[0].durationSeconds").value(600))
                 .andExpect(jsonPath("$.data[1].id").value(2))
                 .andExpect(jsonPath("$.data[1].type").value("LOGO_UNIVERSITY"))
-                .andExpect(jsonPath("$.data[1].payType").value("CREDIT"))
+                .andExpect(jsonPath("$.data[1].payType").value("CONTRIBUTION"))
                 .andExpect(jsonPath("$.data[1].durationSeconds").value(nullValue()));
     }
 
@@ -154,10 +154,10 @@ public class ItemControllerTest {
     @Test
     @DisplayName("[POST] /api/v1/items/{itemId}/purchase는 토큰의 회원·학교로 구매하고 201과 구매 결과를 응답")
     void purchase() throws Exception {
-        // given: 1시간 뒤 만료(UTC 04:00 = KST 13:00), 차감 후 기여도 1500, 크레딧 1100
+        // given: 1시간 뒤 만료(UTC 04:00 = KST 13:00), 차감 후 기여도 1500
         OffsetDateTime expiredAt = OffsetDateTime.of(2026, 11, 14, 4, 0, 0, 0, ZoneOffset.UTC);
         given(itemPurchaseService.purchase(1L, 7L, 34L, 2L, null, KEY))
-                .willReturn(new ItemPurchaseResult(5530L, POTION, 1000L, expiredAt, 1500L, 1100L));
+                .willReturn(new ItemPurchaseResult(5530L, POTION, 1000L, expiredAt, 1500L));
 
         // when & then
         mockMvc.perform(post("/api/v1/items/2/purchase")
@@ -172,8 +172,7 @@ public class ItemControllerTest {
                 .andExpect(jsonPath("$.data.price").value(1000))
                 // API 명세 §1: 시각은 KST 오프셋으로 응답 (application.yaml의 jackson.time-zone)
                 .andExpect(jsonPath("$.data.expiredAt").value("2026-11-14T13:00:00+09:00"))
-                .andExpect(jsonPath("$.data.myContribScore").value(1500))
-                .andExpect(jsonPath("$.data.myCreditBalance").value(1100));
+                .andExpect(jsonPath("$.data.myContribScore").value(1500));
 
         // 헤더 값이 그대로 서비스에 전달됨
         then(itemPurchaseService).should().purchase(1L, 7L, 34L, 2L, null, KEY);
@@ -211,7 +210,7 @@ public class ItemControllerTest {
     @DisplayName("[POST] /api/v1/items/{itemId}/purchase는 로고 아이템이면 multipart의 logoImage 파트로 이미지를 받아 구매하고 201을 응답")
     void purchase_logoItem_multipart() throws Exception {
         given(itemPurchaseService.purchase(eq(1L), eq(7L), eq(34L), eq(3L), any(MultipartFile.class), eq(KEY)))
-                .willReturn(new ItemPurchaseResult(7001L, UNIVERSITY_LOGO, 3900L, null, 12888L, 1100L));
+                .willReturn(new ItemPurchaseResult(7001L, UNIVERSITY_LOGO, 3900L, null, 12888L));
 
         mockMvc.perform(multipart("/api/v1/items/3/purchase")
                         .file(logoImage())
@@ -220,9 +219,8 @@ public class ItemControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.userItemId").value(7001))
-                .andExpect(jsonPath("$.data.item.payType").value("CREDIT"))
+                .andExpect(jsonPath("$.data.item.payType").value("CONTRIBUTION"))
                 .andExpect(jsonPath("$.data.expiredAt").value(nullValue()))
-                .andExpect(jsonPath("$.data.myCreditBalance").value(1100))
                 .andExpect(jsonPath("$.data.myContribScore").value(12888));
 
         // 보낸 파일이 그대로 서비스에 전달됨
@@ -318,7 +316,7 @@ public class ItemControllerTest {
                 .andExpect(jsonPath("$.data.items[0].userItemId").value(7001))
                 .andExpect(jsonPath("$.data.items[0].item.id").value(3))
                 .andExpect(jsonPath("$.data.items[0].item.name").value("학교 로고 변경권"))
-                .andExpect(jsonPath("$.data.items[0].item.payType").value("CREDIT"))
+                .andExpect(jsonPath("$.data.items[0].item.payType").value("CONTRIBUTION"))
                 .andExpect(jsonPath("$.data.items[0].price").value(3900))
                 // API 명세 1: 시각은 KST 오프셋으로 응답
                 .andExpect(jsonPath("$.data.items[0].createdAt").value("2026-11-17T14:00:00+09:00"))
