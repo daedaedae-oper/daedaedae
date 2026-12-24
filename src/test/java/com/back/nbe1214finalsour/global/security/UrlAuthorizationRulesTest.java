@@ -211,6 +211,23 @@ class UrlAuthorizationRulesTest {
     }
 
     @Test
+    @DisplayName("비회원 문의 등록은 익명이나 만료된 토큰으로 호출하면 보안 규칙을 통과한다")
+    void guestSupportCreateIsPublic() throws Exception {
+        // given
+        Row guestCreate = new Row(HttpMethod.POST, "/api/v1/supports/guest", Auth.PUBLIC);
+
+        // when
+        ResultActions anonymous = perform(guestCreate, null);
+        ResultActions expired = perform(guestCreate, expiredToken());
+
+        // then
+        anonymous.andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+        expired.andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
     @DisplayName("채팅 WebSocket 핸드셰이크 GET /ws만 토큰 없이 통과한다 (인증은 STOMP CONNECT, SCRUM-128)")
     void websocketHandshakeIsPublic() throws Exception {
         // 이 슬라이스에는 WebSocket 핸들러가 없으므로 보안 규칙을 통과하면 404다

@@ -35,7 +35,8 @@ class ApiDocsCoverageIntegrationTest {
     private static final Set<String> PUBLIC_OPERATIONS = Set.of(
             "post /api/v1/auth/email/code", "post /api/v1/auth/email/verify",
             "post /api/v1/auth/signup", "post /api/v1/auth/login", "post /api/v1/auth/reissue",
-            "get /api/v1/users/nickname/availability");
+            "get /api/v1/users/nickname/availability",
+            "post /api/v1/supports/guest");
     private static final Set<String> METHODS = Set.of(
             "get", "post", "put", "patch", "delete", "head", "options", "trace");
 
