@@ -199,18 +199,6 @@ class UrlAuthorizationRulesTest {
     }
 
     @Test
-    @DisplayName("문의 등록(추가 명세 §3-8, 선택)은 익명도 보안 규칙을 통과하고, 유효한 토큰이면 로그인 회원이 채워진다")
-    void supportCreateIsOptional() throws Exception {
-        Row create = new Row(HttpMethod.POST, "/api/v1/supports", Auth.OPTIONAL);
-        perform(create, null)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isEmpty());
-        perform(create, jwtProvider.createAccessToken(USER, null))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").value(42));
-    }
-
-    @Test
     @DisplayName("비회원 문의 등록은 익명이나 만료된 토큰으로 호출하면 보안 규칙을 통과한다")
     void guestSupportCreateIsPublic() throws Exception {
         // given
@@ -225,6 +213,20 @@ class UrlAuthorizationRulesTest {
                 .andExpect(jsonPath("$.data").isEmpty());
         expired.andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    @DisplayName("회원 문의 등록에 만료된 토큰을 보내면 401 COMMON_EXPIRED_TOKEN을 반환한다")
+    void supportCreateWithExpiredTokenReturns401() throws Exception {
+        // given
+        Row memberCreate = new Row(HttpMethod.POST, "/api/v1/supports", Auth.REQUIRED);
+
+        // when
+        ResultActions result = perform(memberCreate, expiredToken());
+
+        // then
+        result.andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMON_EXPIRED_TOKEN"));
     }
 
     @Test
@@ -256,7 +258,8 @@ class UrlAuthorizationRulesTest {
                 new Row(HttpMethod.GET, "/api/v1/auth/login", Auth.REQUIRED),
                 new Row(HttpMethod.DELETE, "/api/v1/universities/12", Auth.REQUIRED),
                 new Row(HttpMethod.GET, "/api/v1/supports", Auth.REQUIRED),
-                // 문의 등록만 선택이고 조회는 필요 (추가 명세 §3-8)
+                // 회원 문의 등록과 조회는 인증 필요 (비회원 등록만 공개)
+                new Row(HttpMethod.POST, "/api/v1/supports", Auth.REQUIRED),
                 new Row(HttpMethod.GET, "/api/v1/supports/me", Auth.REQUIRED),
                 new Row(HttpMethod.GET, "/api/v1/supports/88", Auth.REQUIRED),
                 // 공개 POST는 정확한 경로만

@@ -36,8 +36,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 문의 등록 {@code POST /api/v1/supports} (추가 명세 §3-8, SCRUM-110)를 PostgreSQL·Redis(Testcontainers)와 실제 HTTP
- * 처리로 확인한다. 기본 한도(1시간 5건)를 쓴다.
+ * 회원 문의 등록 {@code POST /api/v1/supports}와 비회원 문의 등록 {@code POST /api/v1/supports/guest}
+ * (추가 명세 §3-8, SCRUM-110)를 PostgreSQL·Redis(Testcontainers)와 실제 HTTP 처리로 확인한다. 기본 한도(1시간 5건)를 쓴다.
  *
  * <p>MockMvc는 Tomcat {@code RemoteIpValve}를 거치지 않으므로 {@code remoteAddr}를 직접 넣는다. 넣은 행과 Redis
  * {@code ratelimit:support:*} 키는 테스트마다 지운다.
@@ -101,24 +101,6 @@ class SupportCreateIntegrationTest {
     }
 
     @Test
-    @DisplayName("비회원 문의는 201 RECEIVED이고 user_id 없이, 수신 이메일은 앞뒤 공백을 지운 뒤 암호문으로 저장된다")
-    void guestCreates() throws Exception {
-        long id = supportId(create(null, IP_A, body("  " + EMAIL + " ", "비회원 문의", null))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.code").value("SUCCESS"))
-                .andExpect(jsonPath("$.data.status").value("RECEIVED")));
-
-        Map<String, Object> row = row(id);
-        assertThat(row.get("user_id")).isNull();
-        assertThat(row.get("attach_file_url")).isNull();
-        assertThat((String) row.get("recipient_email")).isNotEqualTo(EMAIL).doesNotContain("example");
-        assertThat(row).containsEntry("status", "RECEIVED").containsEntry("content", "내용입니다");
-
-        CustomerSupport saved = repository.findById(id).orElseThrow();
-        assertThat(saved.getRecipientEmail()).isEqualTo(EMAIL);
-    }
-
-    @Test
     @DisplayName("회원 문의는 user_id를 기록하고 내 support 경로의 첨부를 저장한다")
     void memberCreatesWithAttachment() throws Exception {
         String url = CDN + "/support/" + memberId + "/a1b2.png";
@@ -130,12 +112,17 @@ class SupportCreateIntegrationTest {
     }
 
     @Test
-    @DisplayName("비회원이 첨부를 보내면 400 SUPPORT_ATTACHMENT_NOT_ALLOWED이고 저장·한도 소모가 없다")
-    void guestAttachmentRejected() throws Exception {
-        create(null, IP_A, body(EMAIL, "비회원 첨부", CDN + "/support/1/a.png"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("SUPPORT_ATTACHMENT_NOT_ALLOWED"));
+    @DisplayName("토큰 없이 회원 문의 등록을 호출하면 401 COMMON_UNAUTHORIZED이고 저장·한도 소모가 없다")
+    void anonymousMemberCreateRejected() throws Exception {
+        // given
+        String payload = body(EMAIL, "토큰 없는 회원 문의", null);
 
+        // when
+        ResultActions result = create(null, IP_A, payload);
+
+        // then
+        result.andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMON_UNAUTHORIZED"));
         assertThat(count()).isZero();
         assertThat(redis.keys("ratelimit:support:*")).isEmpty();
     }
@@ -176,11 +163,11 @@ class SupportCreateIntegrationTest {
     @Test
     @DisplayName("입력 검증: 제목이 비었거나 100자를 넘거나, 이메일 형식이 틀리면 400 COMMON_INVALID_INPUT")
     void validation() throws Exception {
-        create(null, IP_A, body(EMAIL, "", null)).andExpect(status().isBadRequest())
+        create(memberToken, IP_A, body(EMAIL, "", null)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMON_INVALID_INPUT"));
-        create(null, IP_A, body(EMAIL, "가".repeat(101 - TITLE_PREFIX.length()), null))
+        create(memberToken, IP_A, body(EMAIL, "가".repeat(101 - TITLE_PREFIX.length()), null))
                 .andExpect(status().isBadRequest());
-        create(null, IP_A, body("not-an-email", "이메일 형식", null)).andExpect(status().isBadRequest());
+        create(memberToken, IP_A, body("not-an-email", "이메일 형식", null)).andExpect(status().isBadRequest());
 
         assertThat(count()).isZero();
     }
@@ -189,13 +176,13 @@ class SupportCreateIntegrationTest {
     @DisplayName("비회원은 같은 IP에서 1시간에 5건까지, 6번째는 429 COMMON_TOO_MANY_REQUESTS. 다른 IP와 회원은 영향 없음")
     void guestLimitedPerIp() throws Exception {
         for (int i = 1; i <= MAX_REQUESTS; i++) {
-            create(null, IP_A, body(EMAIL, "비회원 " + i, null)).andExpect(status().isCreated());
+            createGuest(null, IP_A, body(EMAIL, "비회원 " + i, null)).andExpect(status().isCreated());
         }
 
-        create(null, IP_A, body(EMAIL, "비회원 초과", null))
+        createGuest(null, IP_A, body(EMAIL, "비회원 초과", null))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("COMMON_TOO_MANY_REQUESTS"));
-        create(null, IP_B, body(EMAIL, "다른 IP", null)).andExpect(status().isCreated());
+        createGuest(null, IP_B, body(EMAIL, "다른 IP", null)).andExpect(status().isCreated());
         create(memberToken, IP_A, body(EMAIL, "같은 IP 회원", null)).andExpect(status().isCreated());
 
         assertThat(count()).isEqualTo(MAX_REQUESTS + 2);
@@ -308,26 +295,6 @@ class SupportCreateIntegrationTest {
         invalidEmailResult.andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMON_INVALID_INPUT"));
         assertThat(count()).isZero();
-    }
-
-    @Test
-    @DisplayName("같은 IP에서 기존 경로와 비회원 전용 경로를 번갈아 호출하면 합쳐서 5건까지 허용하고 6번째는 429를 반환한다")
-    void guestEndpointsShareIpRateLimit() throws Exception {
-        // given
-        for (int i = 1; i <= MAX_REQUESTS; i++) {
-            ResultActions result = i % 2 == 1
-                    ? create(null, IP_A, body(EMAIL, "교차 비회원 " + i, null))
-                    : createGuest(null, IP_A, body(EMAIL, "교차 비회원 " + i, null));
-            result.andExpect(status().isCreated());
-        }
-
-        // when
-        ResultActions sixth = createGuest(null, IP_A, body(EMAIL, "교차 비회원 초과", null));
-
-        // then
-        sixth.andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("COMMON_TOO_MANY_REQUESTS"));
-        assertThat(count()).isEqualTo(MAX_REQUESTS);
     }
 
     private ResultActions createGuest(String accessToken, String ip, String body) throws Exception {

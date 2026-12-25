@@ -65,7 +65,6 @@ public enum ErrorCode {
     SUPPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "SUPPORT_NOT_FOUND", "문의를 찾을 수 없습니다."),
     SUPPORT_NOT_OWNER(HttpStatus.FORBIDDEN, "SUPPORT_NOT_OWNER", "본인의 문의만 조회할 수 있습니다."),
     SUPPORT_ALREADY_ANSWERED(HttpStatus.CONFLICT, "SUPPORT_ALREADY_ANSWERED", "이미 답변한 문의입니다."),
-    SUPPORT_ATTACHMENT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "SUPPORT_ATTACHMENT_NOT_ALLOWED", "비회원 문의에는 파일을 첨부할 수 없습니다."),
 
     // ===== CLICK (2번) =====
     CLICK_DUPLICATE_SUBMISSION(HttpStatus.CONFLICT, "CLICK_DUPLICATE_SUBMISSION", "이미 처리한 제출입니다."),

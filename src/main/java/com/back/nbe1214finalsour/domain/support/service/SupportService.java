@@ -27,31 +27,7 @@ public class SupportService {
     private final SupportBotCheck botCheck;
 
     /**
-     * 문의를 접수한다. 첨부 검사 → (비회원) 봇 확인 → 횟수 한도 → 저장 순서다. 첨부가 틀리거나 봇 확인에 걸린 요청은
-     * 한도를 쓰지 않는다 (계획 Q8, SCRUM-119).
-     *
-     * <p>정지·차단 회원도 등록할 수 있다. 이용 제한에 대한 문의가 이 경로로 들어오기 때문이다.
-     *
-     * @param userId   로그인한 회원, 비회원이면 {@code null}
-     * @param clientIp 비회원 한도에 쓰는 요청 IP
-     * @throws BusinessException 400 {@code SUPPORT_ATTACHMENT_NOT_ALLOWED} 비회원 첨부, 400 {@code FILE_INVALID_URL}
-     *                           허용되지 않은 첨부 주소, 403 {@code ABUSE_VERIFICATION_REQUIRED}·{@code ABUSE_VERIFICATION_FAILED}
-     *                           비회원 봇 확인, 429 {@code COMMON_TOO_MANY_REQUESTS} 한도 초과
-     */
-    @Transactional
-    public SupportCreateResponse create(@Nullable Long userId, String clientIp, SupportCreateRequest request) {
-        if (userId == null) {
-            if (request.attachFileUrl() != null) {
-                throw new BusinessException(ErrorCode.SUPPORT_ATTACHMENT_NOT_ALLOWED);
-            }
-            return saveGuest(clientIp, request.recipientEmail(), request.title(), request.content(),
-                    request.turnstileToken());
-        }
-        return saveMember(userId, request);
-    }
-
-    /**
-     * 회원 문의를 접수한다. 첨부 검사 → 횟수 한도 → 저장 순서다.
+     * 회원 문의를 접수한다. 첨부 검사 → 횟수 한도 → 저장 순서다. 첨부가 틀리면 한도를 쓰지 않는다 (계획 Q8).
      *
      * <p>정지·차단 회원도 등록할 수 있다. 이용 제한에 대한 문의가 이 경로로 들어오기 때문이다.
      *
@@ -60,22 +36,6 @@ public class SupportService {
      */
     @Transactional
     public SupportCreateResponse createMember(Long userId, SupportCreateRequest request) {
-        return saveMember(userId, request);
-    }
-
-    /**
-     * 비회원 문의를 접수한다. 봇 확인 → 횟수 한도 → 저장 순서다. 봇 확인에 걸린 요청은 한도를 쓰지 않는다.
-     *
-     * @throws BusinessException 403 {@code ABUSE_VERIFICATION_REQUIRED}·{@code ABUSE_VERIFICATION_FAILED}
-     *                           비회원 봇 확인, 429 {@code COMMON_TOO_MANY_REQUESTS} 한도 초과
-     */
-    @Transactional
-    public SupportCreateResponse createGuest(String clientIp, GuestSupportCreateRequest request) {
-        return saveGuest(clientIp, request.recipientEmail(), request.title(), request.content(),
-                request.turnstileToken());
-    }
-
-    private SupportCreateResponse saveMember(Long userId, SupportCreateRequest request) {
         String attachFileUrl = request.attachFileUrl();
         if (attachFileUrl != null && !attachmentUrlPolicy.isAllowed(attachFileUrl, userId)) {
             throw new BusinessException(ErrorCode.FILE_INVALID_URL, "문의 첨부 주소 규칙 위반 userId=" + userId);
@@ -84,15 +44,17 @@ public class SupportService {
         return save(userId, request.recipientEmail(), request.title(), request.content(), attachFileUrl);
     }
 
-    private SupportCreateResponse saveGuest(
-            String clientIp,
-            String recipientEmail,
-            String title,
-            String content,
-            @Nullable String turnstileToken) {
-        botCheck.checkGuest(clientIp, turnstileToken);
+    /**
+     * 비회원 문의를 접수한다. 봇 확인 → 횟수 한도 → 저장 순서다. 봇 확인에 걸린 요청은 한도를 쓰지 않는다 (SCRUM-119).
+     *
+     * @throws BusinessException 403 {@code ABUSE_VERIFICATION_REQUIRED}·{@code ABUSE_VERIFICATION_FAILED}
+     *                           비회원 봇 확인, 429 {@code COMMON_TOO_MANY_REQUESTS} 한도 초과
+     */
+    @Transactional
+    public SupportCreateResponse createGuest(String clientIp, GuestSupportCreateRequest request) {
+        botCheck.checkGuest(clientIp, request.turnstileToken());
         rateLimiter.checkGuest(clientIp);
-        return save(null, recipientEmail, title, content, null);
+        return save(null, request.recipientEmail(), request.title(), request.content(), null);
     }
 
     private SupportCreateResponse save(

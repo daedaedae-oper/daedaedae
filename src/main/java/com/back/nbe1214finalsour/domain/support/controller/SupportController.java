@@ -7,11 +7,8 @@ import com.back.nbe1214finalsour.domain.support.dto.SupportCreateResponse;
 import com.back.nbe1214finalsour.domain.support.dto.SupportDetailResponse;
 import com.back.nbe1214finalsour.domain.support.dto.SupportListResponse;
 import com.back.nbe1214finalsour.domain.support.service.SupportService;
-import com.back.nbe1214finalsour.global.exception.BusinessException;
-import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import com.back.nbe1214finalsour.global.response.ApiResponse;
 import com.back.nbe1214finalsour.global.security.AuthUser;
-import com.back.nbe1214finalsour.global.security.jwt.JwtAuthenticationFilter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -45,25 +42,17 @@ public class SupportController {
 
     private final SupportService supportService;
 
-    /**
-     * 문의 등록. 인증 선택이지만 다른 "선택" API와 달리, 토큰을 보냈는데 틀렸으면 익명으로 넘기지 않고 401로 막는다 (계획 Q4).
-     * 만료된 토큰을 가진 회원의 문의가 비회원 문의로 저장되어 "내 문의"에서 사라지지 않게 하고, 프론트가 재발급 후 다시 보내게
-     * 한다. 비회원 한도는 {@code getRemoteAddr()}로 센다 (프록시 뒤 실제 IP는 {@code server.forward-headers-strategy}).
-     */
-    @Operation(summary = "문의 등록", description = """
-            인증 선택: 토큰 없이 보내면 비회원 문의, 토큰을 보내면 회원 문의다. 보낸 토큰이 틀리면 401이다.
-            비회원은 IP별, 회원은 회원별로 첫 등록부터 기본 1시간에 5건까지 등록할 수 있다 (설정 가능).
-            비회원은 첨부할 수 없으며, 봇 확인이 켜져 있으면 기본 3번째 문의부터 확인이 필요하다.
+    /** 회원 문의 등록. 인증 필요 (401은 보안 필터와 {@code ApiAuthenticationEntryPoint}가 처리한다). */
+    @Operation(summary = "회원 문의 등록", description = """
+            인증 필요: 로그인한 회원의 문의를 등록한다.
+            회원별로 첫 등록부터 기본 1시간에 5건까지 등록할 수 있다 (설정 가능).
             """)
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "등록 성공"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-                    description = SupportErrorDocs.INVALID_INPUT + " / `SUPPORT_ATTACHMENT_NOT_ALLOWED` 비회원 첨부 / "
-                            + "`FILE_INVALID_URL` 허용되지 않은 첨부 주소"),
+                    description = SupportErrorDocs.INVALID_INPUT + " / `FILE_INVALID_URL` 허용되지 않은 첨부 주소"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
-                    description = SupportErrorDocs.TOKEN_ERROR),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
-                    description = "`ABUSE_VERIFICATION_REQUIRED` 봇 확인 필요 / `ABUSE_VERIFICATION_FAILED` 봇 확인 실패"),
+                    description = SupportErrorDocs.UNAUTHORIZED),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
                     description = "`COMMON_TOO_MANY_REQUESTS` 문의 등록 한도 초과")
     })
@@ -71,11 +60,8 @@ public class SupportController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<SupportCreateResponse> create(
             @AuthenticationPrincipal AuthUser authUser,
-            @Valid @RequestBody SupportCreateRequest request,
-            HttpServletRequest servletRequest) {
-        rejectInvalidToken(servletRequest);
-        Long userId = authUser == null ? null : authUser.userId();
-        return ApiResponse.ok(supportService.create(userId, servletRequest.getRemoteAddr(), request));
+            @Valid @RequestBody SupportCreateRequest request) {
+        return ApiResponse.ok(supportService.createMember(authUser.userId(), request));
     }
 
     /**
@@ -140,12 +126,5 @@ public class SupportController {
             @AuthenticationPrincipal AuthUser authUser,
             @PathVariable Long supportId) {
         return ApiResponse.ok(supportService.getDetail(authUser.userId(), supportId));
-    }
-
-    /** JWT 필터가 남긴 토큰 오류(만료·위조·끊긴 세션)가 있으면 그 코드로 401 */
-    private static void rejectInvalidToken(HttpServletRequest request) {
-        if (request.getAttribute(JwtAuthenticationFilter.TOKEN_ERROR_ATTRIBUTE) instanceof ErrorCode tokenError) {
-            throw new BusinessException(tokenError, "문의 등록에 유효하지 않은 토큰");
-        }
     }
 }
