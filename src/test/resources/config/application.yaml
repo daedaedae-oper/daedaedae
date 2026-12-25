@@ -33,6 +33,11 @@ alliance:
 dev-account:
   enabled: false
 
+# 첫 관리자 계정 끄기. 셸이나 .env에 ADMIN_ACCOUNT_*가 있어도 테스트 DB에 계정을 만들지 않는다.
+# 생성 로직은 AdminAccountInitializerIntegrationTest가 설정을 직접 넣어 확인한다
+admin-account:
+  enabled: false
+
 click:
   # 크리티컬 확률, 테스트는 0%
   critical-rate: 0

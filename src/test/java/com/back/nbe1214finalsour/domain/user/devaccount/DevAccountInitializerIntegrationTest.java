@@ -14,9 +14,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.env.Environment;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -143,8 +145,12 @@ class DevAccountInitializerIntegrationTest {
     }
 
     private DevAccountInitializer initializer(DevAccountProperties properties) {
+        return initializer(properties, new MockEnvironment());
+    }
+
+    private DevAccountInitializer initializer(DevAccountProperties properties, Environment environment) {
         return new DevAccountInitializer(properties, userRepository, universityRepository, departmentRepository,
-                emailHasher, passwordEncoder, validator, clock);
+                emailHasher, passwordEncoder, validator, clock, environment);
     }
 
     private static DevAccountProperties properties(boolean enabled, String password, String nickname,
@@ -221,5 +227,46 @@ class DevAccountInitializerIntegrationTest {
 
         assertThat(created).isEqualTo(2);
         assertThat(userRepository.existsByEmailHashAndDeletedAtIsNull(emailHasher.hash(demoEmail(2)))).isFalse();
+    }
+
+    @Test
+    @DisplayName("prod 프로필에서 role이 ADMIN이면 대표 계정은 만들지 않고 시연용 USER 계정은 만든다")
+    void prodAdminSkipsMainAccountButCreatesDemoUsers() {
+        // given
+        MockEnvironment prodEnv = new MockEnvironment();
+        prodEnv.setActiveProfiles("prod");
+        DevAccountInitializer target = initializer(
+                properties(true, PASSWORD, NICKNAME, "와플대학교", Role.ADMIN, 2), prodEnv);
+
+        // when
+        boolean mainCreated = target.createIfAbsent();
+        int demoCreated = target.createDemoAccountsIfAbsent();
+
+        // then
+        assertThat(mainCreated).isFalse();
+        assertThat(userRepository.existsByEmailHashAndDeletedAtIsNull(emailHasher.hash(NORMALIZED_EMAIL))).isFalse();
+        assertThat(demoCreated).isEqualTo(2);
+        assertThat(userRepository.findByEmailHashAndDeletedAtIsNull(emailHasher.hash(demoEmail(1)))
+                .orElseThrow().getRole()).isEqualTo(Role.USER);
+        assertThat(userRepository.findByEmailHashAndDeletedAtIsNull(emailHasher.hash(demoEmail(2)))
+                .orElseThrow().getRole()).isEqualTo(Role.USER);
+    }
+
+    @Test
+    @DisplayName("prod 프로필에서 role이 USER면 대표 계정을 만든다")
+    void prodUserCreatesMainAccount() {
+        // given
+        MockEnvironment prodEnv = new MockEnvironment();
+        prodEnv.setActiveProfiles("prod");
+        DevAccountInitializer target = initializer(
+                properties(true, PASSWORD, NICKNAME, "와플대학교", Role.USER), prodEnv);
+
+        // when
+        boolean created = target.createIfAbsent();
+
+        // then
+        assertThat(created).isTrue();
+        assertThat(userRepository.findByEmailHashAndDeletedAtIsNull(emailHasher.hash(NORMALIZED_EMAIL))
+                .orElseThrow().getRole()).isEqualTo(Role.USER);
     }
 }
