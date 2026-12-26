@@ -80,14 +80,14 @@ def verify(page, url, touch, screenshot):
         if toggle.get_attribute('aria-expanded') == 'false':
             activate(toggle)
         parent = {'서울': '수도권', '경기': '수도권', '인천': '수도권', '대전': '충청', '충북': '충청', '충남': '충청',
-                  '경북': '영남', '경남': '영남', '부산': '영남', '대구': '영남', '울산': '영남', '전북': '호남', '전남': '호남', '광주': '호남'}.get(region)
+                  '경북': '경상', '경남': '경상', '부산': '경상', '대구': '경상', '울산': '경상', '전북': '전라', '전남': '전라', '광주': '전라'}.get(region)
         chip = group.get_by_role('button', name=region, exact=True)
         if parent and chip.count() == 0:
             activate(group.get_by_role('button', name=parent, exact=True))
         activate(chip)
         expect(area).to_have_attribute('data-region', region)
-        expect(toggle).to_have_attribute('aria-expanded', 'true' if region in ('수도권', '충청', '영남', '호남') else 'false')
-        if not touch and region not in ('수도권', '충청', '영남', '호남'):
+        expect(toggle).to_have_attribute('aria-expanded', 'true' if region in ('수도권', '충청', '경상', '전라') else 'false')
+        if not touch and region not in ('수도권', '충청', '경상', '전라'):
             expect(toggle).to_be_focused()
 
     expect(area).to_have_attribute('data-region', '전체')
@@ -249,7 +249,7 @@ def verify_motion(page, url, touch):
     def choose(region):
         if toggle.get_attribute('aria-expanded') == 'false':
             activate(toggle)
-        parent = {'대전': '충청', '경북': '영남'}.get(region)
+        parent = {'대전': '충청', '경북': '경상'}.get(region)
         chip = group.get_by_role('button', name=region, exact=True)
         if parent and chip.count() == 0:
             activate(group.get_by_role('button', name=parent, exact=True))

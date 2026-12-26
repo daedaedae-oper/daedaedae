@@ -216,35 +216,6 @@ export const CampusView: React.FC<CampusViewProps> = ({
     return () => clearTimeout(timer);
   }, [sparkles]);
 
-  // Ambient demo hand if player hasn't tapped yet
-  useEffect(() => {
-    if (!showDemoHand) return;
-    const interval = setInterval(() => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const demoX = rect.width * 0.52 + (Math.random() - 0.5) * 24;
-      const demoY = rect.height * 0.48 + (Math.random() - 0.5) * 24;
-
-      const isCrit = Math.random() < 0.3;
-      const points = isCrit ? clickPower : basePower;
-      const numId = `${Date.now()}-${++effectSequence.current}`;
-
-      setFloatingNumbers((prev) => [
-        ...prev.slice(-8),
-        {
-          id: numId,
-          x: demoX,
-          y: demoY,
-          text: `시연 +${points}`,
-          isCrit,
-          drift: (Math.random() - 0.5) * 24,
-        },
-      ]);
-    }, 1200);
-
-    return () => clearInterval(interval);
-  }, [showDemoHand, clickPower, basePower]);
-
   // Frame, ticker, scene and corner labels come from CampusStage, shared with the visit screen (V1).
   return (
     <CampusStage

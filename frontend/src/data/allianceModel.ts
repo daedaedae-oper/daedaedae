@@ -81,7 +81,7 @@ export function createInitialMockAlliances(baseTime: number = Date.now()): reado
     seedAlliance('alliance-sinchon', '신촌 연합', [SCHOOL_ID.sogang, SCHOOL_ID.ewha], baseTime - 6 * HOUR_MS, 48),
     seedAlliance('alliance-tech', '과학기술원 연합', [SCHOOL_ID.kaist, SCHOOL_ID.postech], baseTime - 30 * HOUR_MS, 72),
     seedAlliance('alliance-korea-central', '서울 중앙 연합', [SCHOOL_ID.cau, SCHOOL_ID.khu], baseTime - 30 * HOUR_MS, 48),
-    seedAlliance('alliance-honam', '호남 플래그십 연합', [SCHOOL_ID.chonnam, SCHOOL_ID.jbnu], baseTime - 2 * HOUR_MS, 72),
+    seedAlliance('alliance-honam', '전라 플래그십 연합', [SCHOOL_ID.chonnam, SCHOOL_ID.jbnu], baseTime - 2 * HOUR_MS, 72),
   ]);
 }
 

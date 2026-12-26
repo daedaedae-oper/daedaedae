@@ -15,7 +15,7 @@ import { selectMockScreen } from './cdp-mock-tools.mjs';
 const app = process.env.MAP_ART_APP_URL ?? process.env.M6_APP_URL ?? 'http://127.0.0.1:4173';
 const endpoint = process.env.MAP_ART_CDP_URL ?? process.env.M6_CDP_URL ?? 'http://127.0.0.1:9222';
 const out = path.resolve(process.env.MAP_ART_QA_OUT ?? '.agent-workflow/261110-t7-map-layers/e2e');
-const REGIONS = ['전체', '수도권', '강원', '충청', '영남', '호남', '제주'];
+const REGIONS = ['전체', '수도권', '강원', '충청', '경상', '전라', '제주'];
 const layers = JSON.parse(await readFile(new URL('../../src/assets/images/map/layers.json', import.meta.url), 'utf8'));
 const { jeju } = layers;
 const JEJU_CENTER_TOLERANCE_PX = 8;
