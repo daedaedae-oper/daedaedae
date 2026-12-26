@@ -8,6 +8,7 @@ import type { ClickRequest, ClickResponse } from '../src/api/clicks';
 import type { MyInfo } from '../src/api/users';
 import type { LocationFix } from '../src/utils/clickLocation';
 import type { TurnstileApi, TurnstileLoader, TurnstileRenderOptions } from '../src/utils/turnstile';
+import { clickBurst } from './helpers/clickBurst';
 import { installDialogStub } from './helpers/dialogStub';
 
 const assets = registerHooks({
@@ -169,7 +170,7 @@ test('위치 대기 중에도 일반 클릭을 보내며 성공 뒤 좌표를 �
   await waitFor(() => assert.equal(sent.length, 1), { timeout: 2500 });
   assert.deepEqual(Object.keys(sent[0]), ['submissionId', 'clickCount', 'clickIntervals']);
   await act(async () => geo.callbacks[0](geo.fix()));
-  for (let i = 0; i < 5; i++) click();
+  clickBurst(5, click);
   assert.equal(readGame().contribution, 22, '직전 응답이 도서관 보너스가 아니었으면 미확정 점수에 1.2를 곱하지 않는다');
   await waitFor(() => assert.equal(readGame().contribution, 24), { timeout: 2500 });
   assert.equal(sent[1].latitude, 37.5);
@@ -344,14 +345,16 @@ for (const [status, code] of [[429, 'CLICK_COUNT_EXCEEDED'], [403, 'ABUSE_VERIFI
 test('429 봇 확인 후 25회 거절 배치만 롤백하고 다음 윈도우 5회를 전송한다', async () => {
   const widget = fakeTurnstile();
   let rejectFirst!: (value: Response) => void;
+  // 다음 윈도우가 성공하면 거절 안내가 사라진다. 느린 환경에서 안내를 확인하기 전에 성공하지 않게 응답을 붙잡아 둔다
+  let acceptNext!: (value: Response) => void;
+  const nextAnswer = new Promise<Response>((resolve) => { acceptNext = resolve; });
   let calls = 0;
-  const { sent } = mount(async () => ++calls === 1 ? new Promise((resolve) => { rejectFirst = resolve; }) : ok({
-    ...RESPONSE, myContribScore: 20, university: { ...RESPONSE.university, totalScore: 110 }, department: { id: 7, totalScore: 30 },
-  }), true, { loader: widget.loader, verify: async () => new Response(null, { status: 204 }) });
+  const { sent } = mount(async () => ++calls === 1 ? new Promise((resolve) => { rejectFirst = resolve; }) : nextAnswer,
+    true, { loader: widget.loader, verify: async () => new Response(null, { status: 204 }) });
   await ready();
-  for (let i = 0; i < 25; i++) click();
+  clickBurst(25, click);
   await waitFor(() => assert.equal(sent.length, 1), { timeout: 2500 });
-  for (let i = 0; i < 5; i++) click();
+  clickBurst(5, click);
   assert.equal(readGame().contribution, 70);
   await act(async () => rejectFirst(fail(429, 'CLICK_COUNT_EXCEEDED')));
   await screen.findByRole('dialog', { name: '자동 입력 방지 확인' });
@@ -364,6 +367,9 @@ test('429 봇 확인 후 25회 거절 배치만 롤백하고 다음 윈도우 5�
   assert.equal(sent[0].clickCount, 25);
   assert.equal(sent[1].clickCount, 5);
   assert.notEqual(sent[1].submissionId, sent[0].submissionId);
+  await act(async () => acceptNext(ok({
+    ...RESPONSE, myContribScore: 20, university: { ...RESPONSE.university, totalScore: 110 }, department: { id: 7, totalScore: 30 },
+  })));
   await waitFor(() => assert.equal(readGame().schoolScore, 110));
   assert.equal(readGame().departmentScore, 30);
   click();
