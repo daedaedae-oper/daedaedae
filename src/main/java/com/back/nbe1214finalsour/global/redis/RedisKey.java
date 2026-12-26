@@ -34,6 +34,8 @@ public enum RedisKey {
      * 읽기·쓰기는 {@code UserStatusCache}만 한다. 상태를 바꾸는 코드는 커밋 뒤 {@code UserStatusCache.put}을 부른다
      */
     USER_STATUS("user:%s:status", Structure.STRING, ValueFormat.PLAIN),
+    /** {@link #USER_STATUS}에 든 값의 {@code users.status_version}. 늦게 도착한 옛 상태가 새 상태를 덮지 않게 한다 */
+    USER_STATUS_VERSION("user:%s:status-version", Structure.STRING, ValueFormat.PLAIN),
     /** 회원 클리커 레벨. INCR로 올릴 수 있어야 한다 */
     USER_CLICKER("user:%s:clicker", Structure.STRING, ValueFormat.PLAIN),
     /** 적용 중인 효과. field: itemId, multiplier, expiredAt, purchaseId (물약 구매 Lua가 쓴다) */

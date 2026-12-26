@@ -6,7 +6,6 @@ import com.back.nbe1214finalsour.domain.university.entity.University;
 import com.back.nbe1214finalsour.domain.university.repository.DepartmentRepository;
 import com.back.nbe1214finalsour.domain.university.repository.UniversityRepository;
 import com.back.nbe1214finalsour.domain.user.entity.User;
-import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.repository.UserRepository;
 import com.back.nbe1214finalsour.global.crypto.EmailHasher;
 import com.back.nbe1214finalsour.global.redis.RedisKey;
@@ -165,8 +164,8 @@ class UniversityDetailIntegrationTest {
         User banned = saveMember(university, department, "회원수차단", "member-count-banned@test.ac.kr");
         User withdrawn = saveMember(university, department, "회원수탈퇴", "member-count-withdrawn@test.ac.kr");
         saveMember(otherUniversity, otherDepartment, "회원수타학교", "member-count-other@test.ac.kr");
-        suspended.changeStatus(UserStatus.SUSPENDED);
-        banned.changeStatus(UserStatus.BANNED);
+        suspended.suspend(OffsetDateTime.now().plusDays(1));
+        banned.ban();
         withdrawn.withdraw(OffsetDateTime.now());
         userRepository.flush();
 

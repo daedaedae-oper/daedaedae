@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import React from 'react';
 import { JSDOM } from 'jsdom';
 import { assertAbsent, assertSameNode } from './helpers/domAssert';
+import { readJava } from './helpers/javaSource';
 
 // Login screen, logout and the session restore in API mode (SCRUM-152) against a fake backend. jsdom checks the flow;
 // the cookie round trip across a reload is the browser check against the real backend.
@@ -161,6 +162,32 @@ test('복구할 세션이 없으면 안내 없이 로그인 폼을 보이고, �
   assert.equal(navLabel(), '🔑 내 계정 (로그인됨)');
   assert.equal(events.ended, 0);
   assertAbsent(screen.queryByRole('button', { name: /학교 이메일로 가입하기/ }), '로그인된 뒤에는 가입 링크가 없다');
+});
+
+test('정지된 회원의 로그인: 기간 정지는 끝나는 시각을 한국 시간으로, 영구 정지는 영구라고 알린다', async () => {
+  let data: unknown;
+  mount({ restore: false, overrides: {
+    'POST /api/v1/auth/login': () => json(403, { code: 'USER_SUSPENDED', message: '이용이 제한된 계정입니다.', data }),
+  } });
+  await screen.findByRole('heading', { name: '로그인' });
+  const cases: Array<[unknown, string]> = [
+    // Rounded up to the minute: 14:59:30 is still suspended at 14:59.
+    [{ status: 'SUSPENDED', suspendedUntil: '2027-01-02T05:59:30Z' }, '2027년 1월 2일 15:00까지 이용이 정지된 계정이에요.'],
+    [{ status: 'SUSPENDED', suspendedUntil: '2027-01-02T00:00:00+09:00' }, '2027년 1월 2일 00:00까지 이용이 정지된 계정이에요.'],
+    [{ status: 'BANNED', suspendedUntil: null }, '영구 정지된 계정이에요.'],
+    [{ status: 'SUSPENDED', suspendedUntil: 'x' }, '이용이 제한된 계정입니다.'],
+    [null, '이용이 제한된 계정입니다.'],
+  ];
+  for (const [answer, message] of cases) {
+    data = answer;
+    await logIn();
+    assert.equal((await screen.findByRole('alert')).textContent, message);
+  }
+});
+
+test('계약 센서: 로그인 403 USER_SUSPENDED의 data가 바뀌면 loginErrorMessage를 다시 확인한다', () => {
+  const info = readJava(new URL('../../src/main/java/com/back/nbe1214finalsour/domain/auth/dto/SuspensionInfo.java', import.meta.url));
+  assert.match(info, /record SuspensionInfo\(\s*UserStatus status,\s*OffsetDateTime suspendedUntil\)/);
 });
 
 test('로그아웃: 토큰을 붙여 보내고 로그인 폼으로 돌아간다. 실패하면 로그인 상태를 남기고 알린다', async () => {

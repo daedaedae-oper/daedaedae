@@ -64,6 +64,8 @@ export interface ApiErrorInit {
   code: string;
   serverMessage?: string | null;
   fieldErrors?: readonly FieldErrorDetail[];
+  /** `data` of the error answer as received; whoever reads it checks its shape. */
+  data?: unknown;
   cause?: unknown;
 }
 
@@ -74,6 +76,7 @@ export class ApiError extends Error {
   readonly code: string;
   readonly serverMessage: string | null;
   readonly fieldErrors: readonly FieldErrorDetail[];
+  readonly data: unknown;
 
   constructor(init: ApiErrorInit) {
     const serverMessage = init.serverMessage ?? null;
@@ -84,6 +87,7 @@ export class ApiError extends Error {
     this.code = init.code;
     this.serverMessage = serverMessage;
     this.fieldErrors = init.fieldErrors ?? [];
+    this.data = init.data ?? null;
   }
 }
 

@@ -2,10 +2,10 @@ package com.back.nbe1214finalsour.domain.auth.service;
 
 import com.back.nbe1214finalsour.domain.auth.dto.LoginResponse;
 import com.back.nbe1214finalsour.domain.auth.dto.LoginResponse.LoginUser;
+import com.back.nbe1214finalsour.domain.auth.service.LoginSessionTxService.StartedSession;
 import com.back.nbe1214finalsour.domain.auth.service.RefreshTokenService.IssuedSession;
 import com.back.nbe1214finalsour.domain.user.entity.User;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
-import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import com.back.nbe1214finalsour.global.security.AuthUser;
 import com.back.nbe1214finalsour.global.security.LoginSessionStore;
 import com.back.nbe1214finalsour.global.security.jwt.JwtProvider;
@@ -24,24 +24,28 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LoginSessionIssuer {
 
-    private final LoginStatusPolicy loginStatusPolicy;
-    private final RefreshTokenService refreshTokenService;
+    private final LoginSessionTxService loginSessionTxService;
     private final LoginSessionStore loginSessionStore;
     private final JwtProvider jwtProvider;
 
     /**
+     * @param verified             본인 확인을 마친 회원. 상태와 권한은 DB에서 다시 읽는다
      * @param previousRefreshToken 요청에 실려 온 {@code refreshToken} 쿠키 값 (없으면 {@code null}). 다른 회원의 토큰이어도 지운다
      * @throws BusinessException 403 {@code USER_SUSPENDED}: 로그인할 수 없는 상태
      */
-    public LoginResult issue(User user, String previousRefreshToken) {
-        if (!loginStatusPolicy.canLogin(user)) {
-            throw new BusinessException(ErrorCode.USER_SUSPENDED,
-                    "로그인 거부: userId=" + user.getId() + ", status=" + user.getStatus());
-        }
+    public LoginResult issue(User verified, String previousRefreshToken) {
 
         // DB 커밋 뒤 Redis 현재 세션을 바꾼다. Redis가 실패하면 로그인은 500이고 다시 로그인하면 된다
-        IssuedSession session = refreshTokenService.startSession(user.getId(), previousRefreshToken);
+        StartedSession started = loginSessionTxService.start(verified.getId(), previousRefreshToken);
+        User user = started.user();
+        IssuedSession session = started.session();
         loginSessionStore.put(user.getId(), session.sessionId());
+        try {
+            loginSessionTxService.requireStillAllowed(user.getId());
+        } catch (RuntimeException e) {
+            loginSessionStore.deleteIfMatches(user.getId(), session.sessionId());
+            throw e;
+        }
 
         AuthUser authUser = new AuthUser(user.getId(), user.getUniversityId(), user.getDepartmentId(), user.getRole());
         LoginResponse response = new LoginResponse(jwtProvider.createAccessToken(authUser, session.sessionId()),

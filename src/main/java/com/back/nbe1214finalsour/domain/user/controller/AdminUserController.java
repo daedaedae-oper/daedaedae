@@ -11,6 +11,7 @@ import com.back.nbe1214finalsour.global.security.AuthUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,17 +30,24 @@ public class AdminUserController implements AdminUserApiDocs {
 
     private final AdminUserService adminUserService;
 
+    /** 회원의 지금 상태. 변경 요청에 보낼 {@code version}도 여기서 받는다. 없거나 탈퇴한 회원은 404 {@code USER_NOT_FOUND} */
+    @GetMapping("/{userId}/status")
+    public ApiResponse<AdminUserStatusResponse> getStatus(@PathVariable Long userId) {
+        return ApiResponse.ok(adminUserService.getStatus(userId));
+    }
+
     /**
-     * 계정 정지·차단·해제. 정지·차단하면 그 회원의 refresh 토큰과 로그인 세션을 지워 남은 토큰도 바로 401이 된다.
-     * 없거나 탈퇴한 회원은 404 {@code USER_NOT_FOUND}, {@code WITHDRAWN}·자기 자신은 400 {@code COMMON_INVALID_INPUT}
+     * 기간 정지·영구 정지·해제. 정지하면 그 회원의 refresh 토큰과 로그인 세션을 지워 남은 토큰도 바로 401이 된다.
+     * 없거나 탈퇴한 회원은 404 {@code USER_NOT_FOUND}, 잘못된 값·자기 자신은 400 {@code COMMON_INVALID_INPUT},
+     * 조회한 뒤 상태가 바뀌었으면 409 {@code USER_STATUS_CONFLICT}, 요청한 사람이 더는 활동 중인 관리자가 아니면
+     * 403 {@code COMMON_FORBIDDEN}
      */
     @PatchMapping("/{userId}/status")
     public ApiResponse<AdminUserStatusResponse> changeStatus(
             @AuthenticationPrincipal AuthUser admin,
             @PathVariable Long userId,
             @RequestBody @Valid AdminUserStatusRequest request) {
-        return ApiResponse.ok(new AdminUserStatusResponse(userId,
-                adminUserService.changeStatus(admin.userId(), userId, request.status())));
+        return ApiResponse.ok(adminUserService.changeStatus(admin.userId(), userId, request));
     }
 
     /**

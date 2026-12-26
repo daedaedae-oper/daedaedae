@@ -6,9 +6,9 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.inOrder;
 
+import com.back.nbe1214finalsour.domain.auth.service.LoginSessionTxService.StartedSession;
 import com.back.nbe1214finalsour.domain.auth.service.RefreshTokenService.IssuedSession;
 import com.back.nbe1214finalsour.domain.user.entity.User;
-import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import com.back.nbe1214finalsour.global.security.AuthUser;
@@ -31,9 +31,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class LoginSessionIssuerTest {
 
     @Mock
-    private LoginStatusPolicy loginStatusPolicy;
-    @Mock
-    private RefreshTokenService refreshTokenService;
+    private LoginSessionTxService loginSessionTxService;
     @Mock
     private LoginSessionStore loginSessionStore;
     @Mock
@@ -54,9 +52,8 @@ class LoginSessionIssuerTest {
         Duration refreshTtl = Duration.ofDays(30);
         AuthUser authUser = new AuthUser(1024L, 12L, 34L, Role.USER);
 
-        given(loginStatusPolicy.canLogin(user)).willReturn(true);
-        given(refreshTokenService.startSession(1024L, previousRefreshToken))
-                .willReturn(new IssuedSession(newRefreshToken, sessionId));
+        given(loginSessionTxService.start(1024L, previousRefreshToken))
+                .willReturn(new StartedSession(user, new IssuedSession(newRefreshToken, sessionId)));
         given(jwtProvider.createAccessToken(authUser, sessionId)).willReturn(accessToken);
         given(jwtProvider.accessTokenExpiresInSeconds()).willReturn(3600L);
         given(jwtProvider.refreshTokenTtl()).willReturn(refreshTtl);
@@ -65,9 +62,10 @@ class LoginSessionIssuerTest {
         LoginResult result = issuer.issue(user, previousRefreshToken);
 
         // then
-        InOrder inOrder = inOrder(refreshTokenService, loginSessionStore);
-        then(refreshTokenService).should(inOrder).startSession(1024L, previousRefreshToken);
+        InOrder inOrder = inOrder(loginSessionTxService, loginSessionStore);
+        then(loginSessionTxService).should(inOrder).start(1024L, previousRefreshToken);
         then(loginSessionStore).should(inOrder).put(1024L, sessionId);
+        then(loginSessionTxService).should(inOrder).requireStillAllowed(1024L);
 
         assertThat(result.refreshToken()).isEqualTo(newRefreshToken);
         assertThat(result.refreshTokenTtl()).isEqualTo(refreshTtl);
@@ -84,8 +82,9 @@ class LoginSessionIssuerTest {
     void rejectUserWhoCannotLogin() {
         // given
         User user = userWithId(1024L);
-        user.changeStatus(UserStatus.SUSPENDED);
-        given(loginStatusPolicy.canLogin(user)).willReturn(false);
+        user.suspend(OffsetDateTime.now().plusDays(1));
+        given(loginSessionTxService.start(1024L, "old-refresh-token"))
+                .willThrow(new BusinessException(ErrorCode.USER_SUSPENDED));
 
         // when / then
         assertThatThrownBy(() -> issuer.issue(user, "old-refresh-token"))
@@ -93,7 +92,6 @@ class LoginSessionIssuerTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.USER_SUSPENDED);
 
-        then(refreshTokenService).shouldHaveNoInteractions();
         then(loginSessionStore).shouldHaveNoInteractions();
         then(jwtProvider).shouldHaveNoInteractions();
     }

@@ -11,6 +11,7 @@ import com.back.nbe1214finalsour.global.security.AuthUser;
 import com.back.nbe1214finalsour.global.security.LoginSessionStore;
 import com.back.nbe1214finalsour.global.security.jwt.JwtProvider;
 import java.time.Duration;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,9 +48,11 @@ public class TokenReissueService {
      */
     @Transactional(noRollbackFor = BusinessException.class)
     public ReissueResult reissue(String refreshToken) {
+        // 정지와 같은 순서(회원 → refresh 토큰)로 잠근다. 정지는 이 재발급이 커밋된 뒤 새 토큰과 세션을 지운다
+        Optional<User> locked = refreshTokenService.findOwner(refreshToken).flatMap(userRepository::findByIdForUpdate);
         ConsumedToken consumed = refreshTokenService.consume(refreshToken);
         Long userId = consumed.userId();
-        User user = userRepository.findById(userId)
+        User user = locked
                 .filter(loginStatusPolicy::canLogin)
                 .orElseThrow(() -> RefreshTokenService.invalid("재발급 거부: 활동 중이 아닌 회원 userId=" + userId));
 

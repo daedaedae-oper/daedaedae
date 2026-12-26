@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PhoneShellVariantContext } from '../PhoneShell.tsx';
 import { useApiClient, useAuthSession } from '../../api/ApiProvider';
-import { login, logout, useSessionRestore } from '../../api/auth';
+import { login, loginErrorMessage, logout, useSessionRestore } from '../../api/auth';
 import { errorMessage, fieldErrorMap } from '../../api/errors';
 import { userKeys, useMyInfo } from '../../api/users';
 import { itemKeys } from '../../api/items';
@@ -94,7 +94,7 @@ export const ApiLoginPhone: React.FC<ApiLoginPhoneProps> = (props) => {
             },
             onError: (failure) => {
               const fields = fieldErrorMap(failure);
-              setError(fields.email ?? fields.password ?? errorMessage(failure));
+              setError(fields.email ?? fields.password ?? loginErrorMessage(failure));
             },
           });
         }}

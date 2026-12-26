@@ -159,7 +159,7 @@ class MyInfoIntegrationTest {
     @Test
     @DisplayName("정지 회원도 조회할 수 있고 상태를 SUSPENDED로 알려 준다 (정지는 로그인 때만 막는다, 계획 Q3)")
     void suspendedUserSeesStatus() throws Exception {
-        jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", user.getId());
+        jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED', suspended_until = now() + interval '1 day' WHERE id = ?", user.getId());
 
         me(tokenOf(user.getId()))
                 .andExpect(status().isOk())
@@ -244,7 +244,8 @@ class MyInfoIntegrationTest {
         mockMvc.perform(get("/api/v1/users/{id}/profile", Long.MAX_VALUE).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
         for (String state : List.of("SUSPENDED", "BANNED")) {
-            jdbcTemplate.update("UPDATE users SET status = ? WHERE id = ?", state, user.getId());
+            jdbcTemplate.update("UPDATE users SET status = ?, "
+                    + "suspended_until = CASE WHEN ? = 'SUSPENDED' THEN now() + interval '1 day' END WHERE id = ?", state, state, user.getId());
             mockMvc.perform(get("/api/v1/users/{id}/profile", user.getId()).header(HttpHeaders.AUTHORIZATION, token))
                     .andExpect(status().isOk());
         }
