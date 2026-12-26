@@ -6,9 +6,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from './ApiProvider';
 import type { ApiClient } from './client';
-import { isApiError } from './errors';
+import { errorMessage, isApiError } from './errors';
 import { QUERY_DEFAULTS } from './queryClient';
 import { sessionEndReason } from './session';
+import { formatSuspendedUntil } from '../utils/formatSuspension';
 
 /** UniversitySummary / DepartmentSummary in the auth responses ({id, name}). */
 export interface NamedRef {
@@ -108,6 +109,21 @@ export async function login(client: ApiClient, email: string, password: string):
   const response = await client.request<LoginResponse>('/auth/login', { method: 'POST', body: { email, password }, anonymous: true });
   client.session.signIn(response.accessToken);
   return response;
+}
+
+/**
+ * The text for a failed login. 403 USER_SUSPENDED carries SuspensionInfo in `data` ({status, suspendedUntil}); without
+ * a readable one the server's own message is shown.
+ */
+export function loginErrorMessage(error: unknown): string {
+  if (isApiError(error) && error.code === 'USER_SUSPENDED' && typeof error.data === 'object' && error.data !== null) {
+    const { status, suspendedUntil } = error.data as { status?: unknown; suspendedUntil?: unknown };
+    if (status === 'BANNED') return '영구 정지된 계정이에요.';
+    if (status === 'SUSPENDED' && typeof suspendedUntil === 'string' && !Number.isNaN(Date.parse(suspendedUntil))) {
+      return `${formatSuspendedUntil(suspendedUntil)}까지 이용이 정지된 계정이에요.`;
+    }
+  }
+  return errorMessage(error);
 }
 
 /**
