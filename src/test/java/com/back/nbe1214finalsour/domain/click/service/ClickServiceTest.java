@@ -254,10 +254,10 @@ class ClickServiceTest {
     }
 
     @Test
-    @DisplayName("클릭 간격이 하나라도 0.01초 이하면 의심 표시를 남기고 CLICK_SHORT_INTERVAL. 제출 ID와 한도는 쓰지 않는다")
+    @DisplayName("0.01초 이하 간격으로 4번 이상 이어지면 의심 표시를 남기고 CLICK_SHORT_INTERVAL. 제출 ID와 한도는 쓰지 않는다")
     void click_shortIntervalFlags() {
         given(userStatusCache.find(USER_ID)).willReturn(Optional.of(UserStatus.ACTIVE));
-        ClickRequest request = new ClickRequest(SUBMISSION_ID, 3, new double[] {0.1, 0.01}, null, null);
+        ClickRequest request = new ClickRequest(SUBMISSION_ID, 5, new double[] {0.1, 0.01, 0, 0.01}, null, null);
 
         assertThatThrownBy(() -> clickService.click(USER_ID, UNIVERSITY_ID, DEPARTMENT_ID, request))
                 .extracting("errorCode")

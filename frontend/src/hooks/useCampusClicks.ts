@@ -33,7 +33,8 @@ export interface LibraryClickControl {
 interface CampusClicks extends ClickUpgradeGate {
   library: LibraryClickControl | null;
   /** `isCrit` is the screen's own roll; only mock mode uses it. API mode uses the slots the server sent. */
-  tap: (isCrit: boolean) => TapOutcome | null;
+  /** `inputAt` is the input event's timeStamp; the server judges the gaps between clicks by it. */
+  tap: (isCrit: boolean, inputAt?: number) => TapOutcome | null;
   notice: string | null;
   getPendingScore: () => number;
   /** True while a batch is on its way: the server may or may not count it yet (SCRUM-188). */
@@ -163,7 +164,7 @@ export function useApiCampusClicks(): CampusClicks {
   const getPendingScore = useCallback(() => batcher.current?.getSnapshot().pendingScore ?? 0, []);
   const isSending = useCallback(() => batcher.current?.getSnapshot().sending ?? false, []);
   const ready = signedIn && me !== undefined && player.userId === String(me.id);
-  const tap = useCallback((_isCrit: boolean): TapOutcome | null => {
+  const tap = useCallback((_isCrit: boolean, inputAt?: number): TapOutcome | null => {
     if (!ready || !me || !batcher.current) return null;
     const currentError = batcher.current.getSnapshot().error;
     if (requiresClickVerification(currentError) || isClickLimitError(currentError)) {
@@ -178,7 +179,7 @@ export function useApiCampusClicks(): CampusClicks {
     // holds while this batch will carry a fresh location. Leaving the library shows 1.2 too much until the next answer.
     const inLibrary = libraryResult?.libraryBonus === true && location.getCoordinates() !== undefined;
     const multiplier = cachedItemMultiplier(queryClient, me.id) * (inLibrary ? LIBRARY_MULTIPLIER : 1);
-    const estimate = batcher.current.enqueueTap(current.clicker.clickPower, clickTapPointsWith(multiplier));
+    const estimate = batcher.current.enqueueTap(current.clicker.clickPower, clickTapPointsWith(multiplier), inputAt);
     if (!estimate) return null;
     setCancelledClicks(0);
     applyApiTap(estimate.points);

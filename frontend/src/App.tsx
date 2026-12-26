@@ -349,8 +349,8 @@ function AppContent() {
   }, [isFever]);
 
   const handleCampusTap = useCallback(
-    (_x: number, _y: number, isCrit: boolean, _gainedPoints: number) => {
-      const outcome = campusClicks.tap(isCrit);
+    (_x: number, _y: number, isCrit: boolean, _gainedPoints: number, inputAt?: number) => {
+      const outcome = campusClicks.tap(isCrit, inputAt);
       // A refused click (M5-A) adds nothing, not even to the fever gauge.
       if (outcome === null) return null;
 

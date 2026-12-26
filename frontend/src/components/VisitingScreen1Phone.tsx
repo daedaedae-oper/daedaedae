@@ -128,9 +128,9 @@ export function VisitCampusScreen({
   }, [attackBlocked, schoolId, actionKind, attackMode]);
 
   // Attack and assist taps show their damage like a campus click; the score itself changes on the server's answer.
-  const handleActionTap = (button: HTMLButtonElement, position?: { clientX: number; clientY: number }) => {
+  const handleActionTap = (button: HTMLButtonElement, inputAt: number, position?: { clientX: number; clientY: number }) => {
     if (!attacks || !school || attackBlocked || button.disabled) return;
-    const outcome = attacks.tap(school.id, actionKind);
+    const outcome = attacks.tap(school.id, actionKind, inputAt);
     if (!outcome) return;
     clickGauge.recordClick();
     if (actionKind === 'assist') soundManager.playAssistSound(outcome.isCrit);
@@ -264,7 +264,7 @@ export function VisitCampusScreen({
             onPointerDown={(event) => {
               if (event.pointerType !== 'touch' || attackBlocked || event.currentTarget.disabled) return;
               event.currentTarget.setPointerCapture(event.pointerId);
-              if (touchGate.down(event.pointerId, Date.now())) handleActionTap(event.currentTarget, event);
+              if (touchGate.down(event.pointerId, Date.now())) handleActionTap(event.currentTarget, event.timeStamp, event);
             }}
             onPointerUp={(event) => touchGate.release(event.pointerId)}
             onPointerCancel={(event) => touchGate.release(event.pointerId)}
@@ -272,7 +272,7 @@ export function VisitCampusScreen({
             onClick={(event) => {
               const pointerType = (event.nativeEvent as PointerEvent).pointerType;
               if (pointerType === 'touch' || (event.detail !== 0 && !touchGate.shouldClick(pointerType, Date.now()))) return;
-              handleActionTap(event.currentTarget, event.detail === 0 ? undefined : event);
+              handleActionTap(event.currentTarget, event.timeStamp, event.detail === 0 ? undefined : event);
             }}
             onKeyDown={(event) => {
               if (!CLICK_KEYS.includes(event.key)) return;
@@ -284,7 +284,7 @@ export function VisitCampusScreen({
               event.preventDefault();
               const result = keyPressUp(keyGate.current, event.key);
               keyGate.current = result.gate;
-              if (result.click) handleActionTap(event.currentTarget);
+              if (result.click) handleActionTap(event.currentTarget, event.timeStamp);
             }}
             onBlur={() => { keyGate.current = INITIAL_KEY_GATE; }} />
         )}

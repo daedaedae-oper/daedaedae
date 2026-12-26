@@ -19,7 +19,14 @@ export function isScoreRestoring(error: unknown): boolean {
   return isApiError(error) && error.kind === 'http' && error.status === 503 && error.code === 'RESTORE_SCORE_RESTORING';
 }
 
+const CLICK_LIMIT_CODES: ReadonlySet<string | null | undefined> = new Set([
+  'CLICK_TOO_FREQUENT', 'CLICK_COUNT_EXCEEDED', 'CLICK_SUSTAINED_HIGH_RATE', 'CLICK_SHORT_INTERVAL',
+]);
+
+/**
+ * The server refused this batch as too fast (ClickActionGuard): 429, or 400 for CLICK_SHORT_INTERVAL. It applied no
+ * score and flagged the member, so the batch is dropped and clicking resumes after a bot check.
+ */
 export function isClickLimitError(error: unknown): boolean {
-  return isApiError(error) && error.status === 429
-    && (error.code === 'CLICK_TOO_FREQUENT' || error.code === 'CLICK_COUNT_EXCEEDED');
+  return isApiError(error) && CLICK_LIMIT_CODES.has(error.code);
 }

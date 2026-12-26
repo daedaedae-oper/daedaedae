@@ -66,6 +66,12 @@ export interface ClickBatcherOptions<TResponse = ClickResponse> {
   schedule?: (callback: () => void, delay: number) => () => void;
 }
 
+/** Seconds between two clicks, never negative: fingers that land together may be reported out of order. */
+function gapSeconds(from: { at: number; inputAt?: number }, to: { at: number; inputAt?: number }): number {
+  const gap = from.inputAt !== undefined && to.inputAt !== undefined ? to.inputAt - from.inputAt : to.at - from.at;
+  return Math.max(gap, 0) / 1000;
+}
+
 /** One serial queue per signed-in member; network retries never make a new submission ID. */
 export function createClickBatcher<TResponse = ClickResponse>(options: ClickBatcherOptions<TResponse>) {
   const now = options.now ?? Date.now;
@@ -76,8 +82,9 @@ export function createClickBatcher<TResponse = ClickResponse>(options: ClickBatc
   });
   // `power` is set for taps enqueued via enqueueTap so their points can be recomputed once the slots arrive.
   // `power` is set for taps enqueued via enqueueTap so their points can be recomputed once the slots arrive.
-  // `at` is when the click happened; a batch sends the gaps between its clicks (clickIntervals).
-  const queue: Array<{ at: number; points: number; power: number | null; toPoints?: TapPoints }> = [];
+  // `at` is when the click was queued. `inputAt` is the input event's own timeStamp (another clock, only for gaps):
+  // a busy screen handles late taps back to back, so `at` alone would report normal taps as simultaneous.
+  const queue: Array<{ at: number; inputAt?: number; points: number; power: number | null; toPoints?: TapPoints }> = [];
   type HeldSlots = { value: DamageSlots; receivedAt: number };
   let batch: { request: ClickRequest; points: number[]; slots: HeldSlots | null; startedAt: number; retried: boolean } | null = null;
   // Slots for the next batch to be cut from the queue. A batch takes them; only its acceptance brings new ones.
@@ -135,7 +142,7 @@ export function createClickBatcher<TResponse = ClickResponse>(options: ClickBatc
       const items = queue.splice(0, count);
       const points = items.map((item) => item.points);
       // Gaps only inside this batch: the server cannot relate them to the previous batch's clicks.
-      const clickIntervals = items.slice(1).map((item, index) => (item.at - items[index].at) / 1000);
+      const clickIntervals = items.slice(1).map((item, index) => gapSeconds(items[index], item));
       batch = {
         request: { submissionId: createId(), clickCount: points.length, clickIntervals, ...options.getCoordinates?.() },
         points, slots, startedAt: now(), retried: false,
@@ -235,10 +242,10 @@ export function createClickBatcher<TResponse = ClickResponse>(options: ClickBatc
     },
     discardRateLimitedBatch(): { clicks: number; score: number } | null {
       if (disposed || !batch || batch.retried || !isClickLimitError(error)) return null;
-      // A first-attempt 429 consumed the ID but applied no score. Explicitly discard just that rejected batch;
+      // A first-attempt limit rejection applied no score. Explicitly discard just that rejected batch;
       // keep its successors. Never replay it under a new ID as a way around server protection.
       const rejected = { clicks: batch.points.length, score: batch.points.reduce((sum, points) => sum + points, 0) };
-      // The guard rejects 429 before it reads the slots, so they still belong to the next batch.
+      // The guard rejects these before it reads the slots, so they still belong to the next batch.
       const returned = batch;
       batch = null;
       error = null;
@@ -259,11 +266,14 @@ export function createClickBatcher<TResponse = ClickResponse>(options: ClickBatc
       slots = null;
       reestimateQueue();
     },
-    /** Enqueue one click of `power` and return what to show for it, using the slots the server already decided. */
-    enqueueTap(power: number, toPoints?: TapPoints): TapEstimate | null {
+    /**
+     * Enqueue one click of `power` and return what to show for it, using the slots the server already decided.
+     * `inputAt` is the input event's timeStamp.
+     */
+    enqueueTap(power: number, toPoints?: TapPoints, inputAt?: number): TapEstimate | null {
       if (disposed || error || locked || restoring) return null;
       const estimate = estimateAt(power, queue.length, toPoints);
-      queue.push({ at: now(), points: estimate.points, power, toPoints });
+      queue.push({ at: now(), inputAt, points: estimate.points, power, toPoints });
       publish();
       arm();
       return estimate;

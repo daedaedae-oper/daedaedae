@@ -5,6 +5,7 @@ import { CLICK_BATCH_WINDOW_MS, MAX_CLICK_BATCH_SIZE, MAX_CLICK_REQUEST_CAP, sub
 import { createApiClient } from '../src/api/client';
 import { ApiError } from '../src/api/errors';
 import { clickTapPoints, clickTapPointsWith, createClickBatcher, DAMAGE_SLOT_FRESH_MS, estimateTap, type ClickBatchSnapshot, type DamageSlots } from '../src/utils/clickBatcher';
+import { MAX_TOUCHES } from '../src/utils/touchGate';
 
 const response: ClickResponse = {
   acceptedClicks: 2, earnedScore: 4, multiplier: 1, myContribScore: 14,
@@ -321,6 +322,21 @@ test('동시에 들어온 클릭(여러 손가락)은 간격 0을 그대로 보�
   assert.deepEqual(f.sent[0].clickIntervals, [0, 0.003]);
 });
 
+test('밀린 클릭을 한꺼번에 처리해도 간격은 실제 입력 시각으로 잰다', async () => {
+  const f = fixture();
+  // Three taps 90 ms and 110 ms apart, all handled in the same instant after the screen froze.
+  for (const inputAt of [5000, 5090, 5200]) f.controller.enqueueTap(10, undefined, inputAt);
+  await f.advance(1000);
+  assert.deepEqual(f.sent[0].clickIntervals, [0.09, 0.11]);
+});
+
+test('동시에 닿은 손가락의 입력 시각 순서가 바뀌어도 음수 간격은 보내지 않는다', async () => {
+  const f = fixture();
+  for (const inputAt of [5002, 5000, 5200]) f.controller.enqueueTap(10, undefined, inputAt);
+  await f.advance(1000);
+  assert.deepEqual(f.sent[0].clickIntervals, [0, 0.2]);
+});
+
 test('통신 재시도는 같은 clickIntervals를 다시 보낸다', async () => {
   let attempt = 0;
   const f = fixture(async () => { if (++attempt === 1) throw network(); return response; });
@@ -435,7 +451,8 @@ test('최초 403은 확인 뒤 같은 ID·횟수로 재개하고 20회 뒤의 �
   assert.equal(f.controller.getSnapshot().pendingClicks, 0);
 });
 
-for (const code of ['CLICK_TOO_FREQUENT', 'CLICK_COUNT_EXCEEDED']) {
+for (const [status, code] of [[429, 'CLICK_TOO_FREQUENT'], [429, 'CLICK_COUNT_EXCEEDED'],
+  [429, 'CLICK_SUSTAINED_HIGH_RATE'], [400, 'CLICK_SHORT_INTERVAL']] as const) {
   test(`${code}: 명시적 재개는 거절 배치만 제외하고 후속 대기분을 새 배치로 전송한다`, async () => {
     let calls = 0;
     let reject!: (error: unknown) => void;
@@ -443,8 +460,9 @@ for (const code of ['CLICK_TOO_FREQUENT', 'CLICK_COUNT_EXCEEDED']) {
     for (let i = 0; i < 20; i++) f.controller.enqueue(2);
     await f.advance(1000);
     for (let i = 0; i < 5; i++) f.controller.enqueue(2);
-    reject(new ApiError({ kind: 'http', status: 429, code }));
+    reject(new ApiError({ kind: 'http', status, code }));
     await f.advance(0);
+    assert.equal(f.controller.getSnapshot().recoverable, true);
     assert.equal(f.controller.resumeAfterVerification(), false);
     assert.deepEqual(f.controller.discardRateLimitedBatch(), { clicks: 20, score: 40 });
     assert.equal(f.controller.getSnapshot().pendingClicks, 5);
@@ -583,10 +601,12 @@ test('클릭 응답 필드·입력 상한·중복 TTL 센서: Java 계약 변경
   assert.match(readJava(new URL('service/ClickCountLimiter.java', javaRoot)), new RegExp(`MAX_CLICKS_PER_BATCH = ${MAX_CLICK_BATCH_SIZE}`), fix);
   // clickIntervals is required (an empty array for one click); location remains optional so declining it never blocks clicks.
   assert.match(requestSource, /Integer clickCount,\s*@NotNull\([^)]*\)\s*double\[\] clickIntervals,\s*Double latitude,\s*Double longitude\s*\)/, fix);
-  // The batcher sends clickCount - 1 gaps in seconds; the guard rejects any other count and gaps of 0.01s or less.
+  // The batcher sends clickCount - 1 gaps in seconds; the guard rejects any other count and more clicks
+  // within 0.01s of each other than the touch gate lets through at once.
   const guard = readJava(new URL('service/ClickActionGuard.java', javaRoot));
   assert.match(guard, /clickIntervals\.length != clickCount - 1/, fix);
-  assert.match(guard, /interval <= 0\.01/, fix);
+  assert.match(guard, new RegExp(`MAX_SIMULTANEOUS_CLICKS = ${MAX_TOUCHES};`), fix);
+  assert.match(guard, /SIMULTANEOUS_INTERVAL = 0\.01;/, fix);
   assert.equal(CLICK_BATCH_WINDOW_MS, 1000);
   assert.match(readJava(new URL('service/ClickActionGuard.java', javaRoot)), /Duration.ofSeconds\(10L\)/,
     '중복 방지 TTL이 바뀌면 clickBatcher의 재시도 안전 시간도 재검토하세요');

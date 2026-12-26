@@ -342,7 +342,7 @@ for (const [status, code] of [[429, 'CLICK_COUNT_EXCEEDED'], [403, 'ABUSE_VERIFI
   });
 }
 
-test('429 봇 확인 후 25회 거절 배치만 롤백하고 다음 윈도우 5회를 전송한다', async () => {
+for (const [status, code] of [[429, 'CLICK_COUNT_EXCEEDED'], [400, 'CLICK_SHORT_INTERVAL']] as const) test(`${status} ${code}: 봇 확인 후 25회 거절 배치만 롤백하고 다음 윈도우 5회를 전송한다`, async () => {
   const widget = fakeTurnstile();
   let rejectFirst!: (value: Response) => void;
   // 다음 윈도우가 성공하면 거절 안내가 사라진다. 느린 환경에서 안내를 확인하기 전에 성공하지 않게 응답을 붙잡아 둔다
@@ -356,7 +356,7 @@ test('429 봇 확인 후 25회 거절 배치만 롤백하고 다음 윈도우 5�
   await waitFor(() => assert.equal(sent.length, 1), { timeout: 2500 });
   clickBurst(5, click);
   assert.equal(readGame().contribution, 70);
-  await act(async () => rejectFirst(fail(429, 'CLICK_COUNT_EXCEEDED')));
+  await act(async () => rejectFirst(fail(status, code)));
   await screen.findByRole('dialog', { name: '자동 입력 방지 확인' });
   assertAbsent(screen.queryByRole('button', { name: '거절 배치 제외' }));
   await waitFor(() => assert.equal(widget.widgets.length, 1));

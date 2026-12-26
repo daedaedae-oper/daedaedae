@@ -505,7 +505,7 @@ class AttackIntegrationTest {
     }
 
     @Test
-    @DisplayName("공격도 클릭 간격이 0.01초 이하면 400 CLICK_SHORT_INTERVAL이고 대상 학교 점수는 그대로다")
+    @DisplayName("공격도 0.01초 이하 간격으로 4번 이상 이어지면 400 CLICK_SHORT_INTERVAL이고 대상 학교 점수는 그대로다")
     void attackRejectsShortInterval() throws Exception {
         givenTargetScore(100);
 
@@ -513,7 +513,7 @@ class AttackIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"submissionId":"sub-1","targetUniversityId":%d,"clickCount":3,"clickIntervals":[0.1,0.01]}"""
+                                {"submissionId":"sub-1","targetUniversityId":%d,"clickCount":4,"clickIntervals":[0.01,0,0.01]}"""
                                 .formatted(targetUniversityId)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CLICK_SHORT_INTERVAL"));

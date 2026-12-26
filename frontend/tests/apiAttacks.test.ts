@@ -311,9 +311,10 @@ test('HTTP 전송 전 지연 중 계정이 바뀌어도 이전 공격을 새 토
   assert.equal(f.locked(), false);
 });
 
-for (const code of ['CLICK_TOO_FREQUENT', 'CLICK_COUNT_EXCEEDED']) {
-  test(`429 ${code}는 확인창을 열고 확인 후 거절된 25회만 폐기한다`, async () => {
-    const f = mount({ respond: () => fail(429, code) });
+for (const [status, code] of [[429, 'CLICK_TOO_FREQUENT'], [429, 'CLICK_COUNT_EXCEEDED'],
+  [429, 'CLICK_SUSTAINED_HIGH_RATE'], [400, 'CLICK_SHORT_INTERVAL']] as const) {
+  test(`${status} ${code}는 확인창을 열고 확인 후 거절된 25회만 폐기한다`, async () => {
+    const f = mount({ respond: () => fail(status, code) });
     await waitFor(() => assert.ok(attackButton()));
     clickBurst(25, () => fireEvent.click(attackButton()));
     await waitFor(() => assert.equal(attacks.botCheck?.open, true), { timeout: 2500 });
