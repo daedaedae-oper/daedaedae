@@ -8,6 +8,7 @@ import { soundManager } from '../utils/sound';
 import { ADMIN_BOX as BOX, ADMIN_BUTTON as BUTTON, AdminForbiddenNotice } from './adminUi';
 import { AdminSupportDetailView, AdminSupportList, type AdminSupportListState } from './AdminSupportsPanel';
 import { AdminTestToolsPanel, type SchoolNameTestControl } from './AdminTestToolsPanel';
+import { AdminUserRolePanel } from './AdminUserRolePanel';
 import { AdminAbuseRanking, AdminUserStatusPanel, type AdminUserTarget } from './AdminUsersPanel';
 import { BottomNavFooter, type NavTab } from './BottomNav';
 import { LoadNotice } from './LoadNotice';
@@ -19,19 +20,20 @@ import { PhoneShell } from './PhoneShell';
 // (test tools, AdminTestToolsPanel).
 
 type AdminView = { kind: 'home' } | { kind: 'supports' } | { kind: 'support'; id: number }
-  | { kind: 'users'; target?: AdminUserTarget } | { kind: 'abuse' } | { kind: 'tools' };
+  | { kind: 'users'; target?: AdminUserTarget } | { kind: 'roles' } | { kind: 'abuse' } | { kind: 'tools' };
 
 /** Admin menu entries, in the order of their subtasks. */
 const ADMIN_MENU: ReadonlyArray<{ label: string; detail: string; opens: MenuView }> = [
   { label: '문의 처리', detail: '문의 목록과 답변', opens: 'supports' },
   { label: '회원 정지·해제', detail: '회원 상태 변경', opens: 'users' },
+  { label: '관리자 지정·해제', detail: '다른 회원의 관리자 권한 변경', opens: 'roles' },
   { label: '어뷰징 순위', detail: '최근 3일 부정행위 순위', opens: 'abuse' },
   { label: '테스트 도구', detail: '이 브라우저의 요청 지연·실패 주입, 클릭 거부, 학교명 표시', opens: 'tools' },
 ];
 
-type MenuView = 'supports' | 'users' | 'abuse' | 'tools';
+type MenuView = 'supports' | 'users' | 'roles' | 'abuse' | 'tools';
 
-const TITLE: Record<AdminView['kind'], string> = { home: '관리자', supports: '문의 처리', support: '문의 상세', users: '회원 정지·해제', abuse: '어뷰징 순위', tools: '테스트 도구' };
+const TITLE: Record<AdminView['kind'], string> = { home: '관리자', supports: '문의 처리', support: '문의 상세', users: '회원 정지·해제', roles: '관리자 지정·해제', abuse: '어뷰징 순위', tools: '테스트 도구' };
 
 interface AdminScreenPhoneProps {
   onBack: () => void;
@@ -77,6 +79,8 @@ export function AdminScreenPhone({ onBack, onGoToLogin, schoolName, embedded = f
       onOpen={(id) => setView({ kind: 'support', id })} onGoToLogin={onGoToLogin} />;
   } else if (view.kind === 'users' && me.data) {
     content = <AdminUserStatusPanel key={view.target?.userId ?? 'blank'} adminId={me.data.id} target={view.target} onGoToLogin={onGoToLogin} />;
+  } else if (view.kind === 'roles' && me.data) {
+    content = <AdminUserRolePanel adminId={me.data.id} onGoToLogin={onGoToLogin} />;
   } else if (view.kind === 'abuse' && me.data) {
     content = <AdminAbuseRanking adminId={me.data.id} page={abusePage} onPage={setAbusePage}
       onChangeStatus={(target) => setView({ kind: 'users', target })} onGoToLogin={onGoToLogin} />;

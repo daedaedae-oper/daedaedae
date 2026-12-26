@@ -191,19 +191,54 @@ export function changeUserStatus(client: ApiClient, userId: number, status: Admi
 }
 
 /** The member ID typed by an admin, or the reason it cannot be sent. Changing oneself is a 400 on the server too. */
-export function parseUserStatusTarget(input: string, adminId: number): { userId: number } | { problem: string } {
+function parseAdminUserTarget(input: string, adminId: number, selfMessage: string): { userId: number } | { problem: string } {
   const text = input.trim();
   if (!text) return { problem: '회원 ID를 입력해 주세요.' };
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text)) || Number(text) < 1) return { problem: '회원 ID는 1 이상의 정수로 입력해 주세요.' };
   const userId = Number(text);
-  if (userId === adminId) return { problem: '내 계정의 상태는 바꿀 수 없어요.' };
+  if (userId === adminId) return { problem: selfMessage };
   return { userId };
+}
+
+/** The member ID typed by an admin, or the reason it cannot be sent. Changing oneself is a 400 on the server too. */
+export function parseUserStatusTarget(input: string, adminId: number): { userId: number } | { problem: string } {
+  return parseAdminUserTarget(input, adminId, '내 계정의 상태는 바꿀 수 없어요.');
 }
 
 export function useChangeUserStatus() {
   const client = useApiClient();
   return useMutation({
     mutationFn: ({ userId, status }: { userId: number; status: AdminUserStatus }) => changeUserStatus(client, userId, status),
+    retry: false,
+  });
+}
+
+// Member role management (plan .agents/01-PLAN/261226-1856-admin_role_management.md).
+
+/** What an admin may set (AdminUserRoleRequest). */
+export type AdminUserRole = 'USER' | 'ADMIN';
+export interface AdminUserRoleResponse {
+  userId: number;
+  role: AdminUserRole;
+}
+
+/**
+ * Grants or revokes ADMIN. Both directions revoke the member's refresh tokens and login session so their access
+ * token stops working and they log in again with the new role.
+ */
+export function changeUserRole(client: ApiClient, userId: number, role: AdminUserRole, signal?: AbortSignal): Promise<AdminUserRoleResponse> {
+  return client.request(`/admin/users/${userId}/role`, { method: 'PATCH', body: { role }, signal });
+}
+
+/** Reuses the status target rules, changing only the self-target message. */
+export function parseUserRoleTarget(input: string, adminId: number): { userId: number } | { problem: string } {
+  return parseAdminUserTarget(input, adminId, '내 계정의 권한은 바꿀 수 없어요.');
+}
+
+export function useChangeUserRole() {
+  const client = useApiClient();
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: number; role: AdminUserRole }) => changeUserRole(client, userId, role),
     retry: false,
   });
 }
