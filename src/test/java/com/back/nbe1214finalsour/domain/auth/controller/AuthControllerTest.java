@@ -25,7 +25,7 @@ import com.back.nbe1214finalsour.domain.auth.dto.SignupResponse;
 import com.back.nbe1214finalsour.domain.auth.dto.UniversitySummary;
 import com.back.nbe1214finalsour.domain.auth.service.EmailVerificationService;
 import com.back.nbe1214finalsour.domain.auth.service.LoginService;
-import com.back.nbe1214finalsour.domain.auth.service.LoginService.LoginResult;
+import com.back.nbe1214finalsour.domain.auth.service.LoginResult;
 import com.back.nbe1214finalsour.domain.auth.service.LogoutService;
 import com.back.nbe1214finalsour.domain.auth.service.TokenReissueService;
 import com.back.nbe1214finalsour.domain.auth.service.TokenReissueService.ReissueResult;
