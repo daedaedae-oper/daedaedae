@@ -43,8 +43,9 @@ public class User extends BaseTimeEntity {
     @Column(name = "clicker_id", nullable = false, updatable = false)
     private Long clickerId;
 
+    /** 프로필 수정 같은 다른 저장이 옛 권한을 되살리지 않도록 막는다. 변경은 {@code UserRepository.updateRole}로만 한다. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20, updatable = false)
     private Role role;
 
     @Column(nullable = false, length = 30)
