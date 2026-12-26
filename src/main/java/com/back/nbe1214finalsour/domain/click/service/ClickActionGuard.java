@@ -22,13 +22,17 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
 public class ClickActionGuard {
+
+    /** 동시에 누를 수 있는 손가락 수. 프론트 touchGate가 받는 수와 같다 */
+    private static final int MAX_SIMULTANEOUS_CLICKS = 3;
+    /** 이 간격(초) 이하면 동시에 누른 것으로 본다 */
+    private static final double SIMULTANEOUS_INTERVAL = 0.01;
 
     private final StringRedisTemplate stringRedisTemplate;
     private final UserStatusCache userStatusCache;
@@ -151,10 +155,17 @@ public class ClickActionGuard {
         }
     }
 
+    /** 여러 손가락으로 동시에 누른 클릭은 받고, 사람이 누를 수 없게 이어지는 짧은 간격만 거절한다 */
     private void checkInterval(int clickCount, double[] clickIntervals) {
-        if (clickIntervals.length != clickCount - 1
-                || Arrays.stream(clickIntervals).anyMatch(interval -> interval <= 0.01)) {
+        if (clickIntervals.length != clickCount - 1) {
             throw new BusinessException(ErrorCode.CLICK_SHORT_INTERVAL);
+        }
+        int simultaneousClicks = 1;
+        for (double interval : clickIntervals) {
+            simultaneousClicks = interval <= SIMULTANEOUS_INTERVAL ? simultaneousClicks + 1 : 1;
+            if (interval < 0 || simultaneousClicks > MAX_SIMULTANEOUS_CLICKS) {
+                throw new BusinessException(ErrorCode.CLICK_SHORT_INTERVAL);
+            }
         }
     }
 

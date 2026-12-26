@@ -570,9 +570,9 @@ class ClickIntegrationTest {
     }
 
     @Test
-    @DisplayName("간격이 하나라도 0.01초 이하면 400 CLICK_SHORT_INTERVAL이고 점수·submissionId·한도 카운터는 그대로다")
-    void rejectsIntervalAtOrBelowTenMillis() throws Exception {
-        clickWithIntervals("sub-1", 3, "[0.1,0.01]")
+    @DisplayName("0.01초 이하 간격으로 4번 이상 이어지면 400 CLICK_SHORT_INTERVAL이고 점수·submissionId·한도 카운터는 그대로다")
+    void rejectsMoreSimultaneousClicksThanFingers() throws Exception {
+        clickWithIntervals("sub-1", 5, "[0.1,0.01,0,0.01]")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CLICK_SHORT_INTERVAL"));
 
@@ -583,10 +583,31 @@ class ClickIntegrationTest {
     }
 
     @Test
-    @DisplayName("0.01초를 조금 넘는 간격은 통과한다")
+    @DisplayName("0.01초를 조금 넘는 간격은 몇 번 이어져도 통과한다")
     void acceptsIntervalJustAboveTenMillis() throws Exception {
-        clickWithIntervals("sub-1", 3, "[0.011,0.011]")
+        clickWithIntervals("sub-1", 5, "[0.011,0.011,0.011,0.011]")
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("두 손가락·세 손가락으로 동시에 누르기를 반복해도 모두 점수가 된다")
+    void acceptsMultiTouch() throws Exception {
+        clickWithIntervals("sub-1", 6, "[0,0.2,0.003,0.2,0.01]")
+                .andExpect(status().isOk());
+        clickWithIntervals("sub-2", 6, "[0,0.01,0.2,0,0]")
+                .andExpect(status().isOk());
+
+        assertThat(redis.opsForZSet().score(RedisKey.RANK_USER.of(universityId), String.valueOf(user.getId())))
+                .isEqualTo(120.0);
+        assertThat(redis.hasKey(RedisKey.ABUSE_VERIFY_USER.of(user.getId()))).isFalse();
+    }
+
+    @Test
+    @DisplayName("음수 간격은 400 CLICK_SHORT_INTERVAL")
+    void rejectsNegativeInterval() throws Exception {
+        clickWithIntervals("sub-1", 2, "[-0.1]")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CLICK_SHORT_INTERVAL"));
     }
 
     @Test

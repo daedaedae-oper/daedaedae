@@ -28,7 +28,7 @@ export interface CampusAttacks {
   pendingClicks: number;
   blocked: boolean;
   /** The tap's damage as the server applies it (crit, rate, ×0.3 or ×0.33 for a rival), or null when refused. */
-  tap: (targetId: number, kind?: CampusActionKind) => TapOutcome | null;
+  tap: (targetId: number, kind?: CampusActionKind, inputAt?: number) => TapOutcome | null;
   result: CampusActionResult | null;
   notice: string | null;
   retryLimited: (() => void) | null;
@@ -174,7 +174,7 @@ export function useApiCampusAttacks(beginAction: ClickUpgradeGate['beginUpgrade'
   const needsBot = signedIn && (requiresClickVerification(snapshot.error) || isClickLimitError(snapshot.error));
   useEffect(() => { if (needsBot) setBotOpen(true); }, [needsBot]);
 
-  const tap = useCallback((targetId: number, nextKind: CampusActionKind = 'attack') => {
+  const tap = useCallback((targetId: number, nextKind: CampusActionKind = 'attack', inputAt?: number) => {
     const current = queryClient.getQueryData<MyInfo>(userKeys.me);
     if (client.session.getState().status !== 'signed-in' || userId === undefined || current?.id !== userId
       || current.university.id === targetId || !queue.current) return null;
@@ -197,7 +197,7 @@ export function useApiCampusAttacks(beginAction: ClickUpgradeGate['beginUpgrade'
     setPendingTargetId(targetId);
     setPendingKind(nextKind);
     // Scores still change only on the server's answer: the queue adds no optimistic points to any total.
-    const estimate = queue.current.enqueueTap(current.clicker.clickPower, actionTapPoints(nextKind, rivals.current.get(targetId) ?? false));
+    const estimate = queue.current.enqueueTap(current.clicker.clickPower, actionTapPoints(nextKind, rivals.current.get(targetId) ?? false), inputAt);
     if (!estimate) return null;
     setNotice(null);
     return { points: estimate.points, isCrit: estimate.isCrit };

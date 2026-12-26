@@ -152,9 +152,9 @@ class AbuseVerificationIntegrationTest {
     }
 
     @Test
-    @DisplayName("클릭 간격이 0.01초 이하면 400과 함께 24시간 표시가 생기고, 그 뒤 클릭은 403이다")
+    @DisplayName("0.01초 이하 간격으로 4번 이상 이어지면 400과 함께 24시간 표시가 생기고, 그 뒤 클릭은 403이다")
     void shortIntervalFlagsAndBlocksClicks() throws Exception {
-        clickWithIntervals("sub-1", 3, "[0.1,0.005]")
+        clickWithIntervals("sub-1", 4, "[0.005,0,0.005]")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("CLICK_SHORT_INTERVAL"));
 

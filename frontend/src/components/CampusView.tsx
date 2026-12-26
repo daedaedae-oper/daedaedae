@@ -21,7 +21,7 @@ import { ClickRateGauge } from './ClickRateGauge';
 
 export interface CampusViewProps {
   /** `isCrit` is only a proposal: a returned outcome (API mode: decided by the server) overrides it. */
-  onTap: (x: number, y: number, isCrit: boolean, gainedPoints: number) => TapOutcome | number | null | void;
+  onTap: (x: number, y: number, isCrit: boolean, gainedPoints: number, inputAt: number) => TapOutcome | number | null | void;
   clickPower: number;
   basePower: number;
   activeStudents: number;
@@ -142,7 +142,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
   }, [activeStudents]);
 
   const handleCampusTap = useCallback(
-    (clientX: number, clientY: number) => {
+    (clientX: number, clientY: number, inputAt: number) => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const x = clientX - rect.left;
@@ -150,7 +150,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
 
       const proposedCrit = Math.random() < 0.25;
       const points = proposedCrit ? clickPower : basePower;
-      const result = onTap(x, y, proposedCrit, Math.round(points));
+      const result = onTap(x, y, proposedCrit, Math.round(points), inputAt);
       if (result === null) {
         // Refused by the mock click check (M5-A): no score, sound or sparkle, only a marker where it landed.
         const numId = `${Date.now()}-${++effectSequence.current}`;
@@ -239,7 +239,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
           const target = e.target as Element;
           if (target.closest('button, a, [role="button"]') !== e.currentTarget) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          if (touchGate.down(e.pointerId, Date.now())) handleCampusTap(e.clientX, e.clientY);
+          if (touchGate.down(e.pointerId, Date.now())) handleCampusTap(e.clientX, e.clientY, e.timeStamp);
         },
         onPointerUp: (e) => touchGate.release(e.pointerId),
         onPointerCancel: (e) => touchGate.release(e.pointerId),
@@ -247,7 +247,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
         onClick: (e) => {
           const pointerType = (e.nativeEvent as PointerEvent).pointerType;
           if (pointerType === 'touch' || (e.detail !== 0 && !touchGate.shouldClick(pointerType, Date.now()))) return;
-          handleCampusTap(e.clientX, e.clientY);
+          handleCampusTap(e.clientX, e.clientY, e.timeStamp);
         },
         onKeyDown: (e) => {
           if (e.target !== e.currentTarget || !CLICK_KEYS.includes(e.key)) return;
@@ -261,7 +261,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
           keyGate.current = released.gate;
           if (!released.click) return;
           const rect = e.currentTarget.getBoundingClientRect();
-          handleCampusTap(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          handleCampusTap(rect.left + rect.width / 2, rect.top + rect.height / 2, e.timeStamp);
         },
         onBlur: () => {
           // Focus left mid-press: the release will not reach us, so the press is dropped.
