@@ -9,9 +9,11 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Generated;
 
 import java.time.OffsetDateTime;
+import java.util.Objects;
 
 /**
  * 회원 ({@code users}).
@@ -21,9 +23,13 @@ import java.time.OffsetDateTime;
  *
  * <p>클리커 레벨과 점수는 다른 모듈이 JDBC 조건부 UPDATE로 바꾸므로 JPA는 쓰지 않는다. 가입할 때는 DB 기본값
  * (레벨 1, 점수 0)이 들어가고, 저장 직후 Hibernate가 다시 읽어 채운다.
+ *
+ * <p>{@code @DynamicUpdate}: 바뀐 열만 저장한다. 닉네임 변경처럼 회원을 먼저 읽은 요청이 그 사이 바뀐 정지 상태를
+ * 옛 값으로 되돌리지 않게 한다. 상태를 바꾸는 쪽은 {@code UserRepository.find...ForUpdate}로 행을 잠근다.
  */
 @Entity
 @Table(name = "users")
+@DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseTimeEntity {
@@ -88,6 +94,14 @@ public class User extends BaseTimeEntity {
     @Column(nullable = false, length = 20)
     private UserStatus status;
 
+    /** 기간 정지가 끝나는 시각. {@code SUSPENDED}일 때만 값이 있다 ({@code ck_users_suspended_until}) */
+    @Column(name = "suspended_until")
+    private OffsetDateTime suspendedUntil;
+
+    /** 상태가 바뀔 때마다 1씩 오른다. 관리자끼리의 동시 변경과 Redis 상태 캐시의 순서를 확인하는 데 쓴다 */
+    @Column(name = "status_version", nullable = false)
+    private long statusVersion;
+
     /** 탈퇴 시각. 값이 있으면 {@code status}는 {@code WITHDRAWN}이다 ({@code ck_users_withdrawn}) */
     @Column(name = "deleted_at")
     private OffsetDateTime deletedAt;
@@ -143,19 +157,36 @@ public class User extends BaseTimeEntity {
     }
 
     /**
-     * 관리자 정지·차단·해제 (추가 명세 §3-9). 탈퇴는 {@code deleted_at}이 함께 필요하므로 {@link #withdraw}로만 한다.
+     * 기간 정지. 이미 정지된 회원이면 끝나는 시각만 바뀐다.
      *
-     * @throws BusinessException 400 {@code COMMON_INVALID_INPUT}: {@code WITHDRAWN}으로 바꾸려 함.
-     *                           404 {@code USER_NOT_FOUND}: 이미 탈퇴한 회원
+     * @throws BusinessException 404 {@code USER_NOT_FOUND}: 이미 탈퇴한 회원
      */
-    public void changeStatus(UserStatus status) {
-        if (status == UserStatus.WITHDRAWN) {
-            throw new BusinessException(ErrorCode.COMMON_INVALID_INPUT, "탈퇴는 withdraw로만 한다: userId=" + id);
-        }
+    public void suspend(OffsetDateTime until) {
+        changeStatus(UserStatus.SUSPENDED, Objects.requireNonNull(until));
+    }
+
+    /** 영구 정지. @throws BusinessException 404 {@code USER_NOT_FOUND}: 이미 탈퇴한 회원 */
+    public void ban() {
+        changeStatus(UserStatus.BANNED, null);
+    }
+
+    /** 정지 해제. @throws BusinessException 404 {@code USER_NOT_FOUND}: 이미 탈퇴한 회원 */
+    public void release() {
+        changeStatus(UserStatus.ACTIVE, null);
+    }
+
+    /** 기간 정지가 끝났는지. DB 상태는 다음 로그인 때 {@code ACTIVE}로 바뀐다 */
+    public boolean isSuspensionExpired(OffsetDateTime now) {
+        return status == UserStatus.SUSPENDED && !suspendedUntil.isAfter(now);
+    }
+
+    private void changeStatus(UserStatus status, OffsetDateTime suspendedUntil) {
         if (this.deletedAt != null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND, "탈퇴한 회원의 상태 변경: userId=" + id);
         }
         this.status = status;
+        this.suspendedUntil = suspendedUntil;
+        this.statusVersion++;
     }
 
     /**
@@ -164,6 +195,8 @@ public class User extends BaseTimeEntity {
      */
     public void withdraw(OffsetDateTime withdrawnAt) {
         this.status = UserStatus.WITHDRAWN;
+        this.suspendedUntil = null;
+        this.statusVersion++;
         this.deletedAt = withdrawnAt;
     }
 }

@@ -225,8 +225,9 @@ class RefreshTokenIntegrationTest {
     @DisplayName("로그인 뒤 정지·차단·탈퇴된 회원의 재발급은 401이고 그 행을 지운다")
     void inactiveUserCannotReissue(String status) throws Exception {
         String token = loginAndGetRefreshToken(null);
-        jdbcTemplate.update("UPDATE users SET status = ?, deleted_at = CASE WHEN ? = 'WITHDRAWN' THEN now() END "
-                + "WHERE id = ?", status, status, user.getId());
+        jdbcTemplate.update("UPDATE users SET status = ?, deleted_at = CASE WHEN ? = 'WITHDRAWN' THEN now() END, "
+                + "suspended_until = CASE WHEN ? = 'SUSPENDED' THEN now() + interval '1 day' END WHERE id = ?",
+                status, status, status, user.getId());
 
         reissue(token)
                 .andExpect(status().isUnauthorized())

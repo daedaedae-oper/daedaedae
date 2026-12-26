@@ -52,6 +52,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<UserUniv> findUniversityIdsByIdIn(@Param("ids") Collection<Long> ids);
 
     /**
+     * 회원 행을 잠가 최신 값으로 읽는다. 상태 변경, 로그인 세션 발급, 탈퇴가 한 회원에 대해 한 줄로 서게 한다.
+     * 같은 트랜잭션에서 이 회원을 먼저 읽지 말아야 한다 (영속성 컨텍스트의 옛 값이 돌아온다). refresh 토큰 행보다 먼저 잠근다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") Long id);
+
+    /** {@link #findByIdForUpdate}를 여러 회원에 대해 한다. 서로를 바꾸는 요청끼리 교착되지 않게 ID 순서로 잠근다 */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id in :ids order by u.id asc")
+    List<User> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
+
+    /**
      * 활동 중인 관리자(ADMIN·ACTIVE·미탈퇴) 행을 ID 오름차순으로 잠가 조회한다.
      * 관리자끼리 동시에 서로를 해제할 때 한 줄로 세워 마지막 관리자가 남게 한다.
      */

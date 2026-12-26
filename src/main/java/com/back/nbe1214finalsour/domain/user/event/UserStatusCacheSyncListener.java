@@ -18,7 +18,7 @@ public class UserStatusCacheSyncListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onUserStatusChanged(UserStatusChangedEvent event) {
         try {
-            userStatusCache.put(event.userId(), event.status());
+            userStatusCache.put(event.userId(), event.status(), event.version());
         } catch (RuntimeException e) {
             // 상태 변경은 이미 커밋됐으므로 요청을 실패로 만들지 않는다. 캐시는 TTL(jwt.access-token-ttl) 뒤 DB 값으로 돌아온다
             log.error("회원 상태 캐시 갱신 실패 userId={}, status={}", event.userId(), event.status(), e);

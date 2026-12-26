@@ -179,7 +179,7 @@ class ClickServiceTest {
         given(userStatusCache.find(USER_ID)).willReturn(Optional.empty());
         given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
         given(user.getStatus()).willReturn(UserStatus.ACTIVE);
-        given(userStatusCache.fillIfAbsent(USER_ID, UserStatus.ACTIVE)).willReturn(UserStatus.WITHDRAWN);
+        given(userStatusCache.fill(USER_ID, UserStatus.ACTIVE, 0L)).willReturn(UserStatus.WITHDRAWN);
 
         assertThatThrownBy(() -> clickService.click(USER_ID, UNIVERSITY_ID, DEPARTMENT_ID, request(3)))
                 .isInstanceOf(BusinessException.class)
@@ -200,7 +200,7 @@ class ClickServiceTest {
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.USER_NOT_FOUND);
 
-        verify(userStatusCache, never()).fillIfAbsent(anyLong(), any());
+        verify(userStatusCache, never()).fill(anyLong(), any(), anyLong());
     }
 
     // --- 0.5단계: 어뷰징 의심 표시 (SCRUM-118) ---

@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -108,7 +109,7 @@ public class UserService {
      */
     @Transactional
     public void changePassword(Long userId, String currentPassword, String newPassword) {
-        User user = findActiveUser(userId);
+        User user = findActiveUserForUpdate(userId);
         verifyPassword(user, currentPassword);
         user.changePassword(passwordEncoder.encode(newPassword));
         refreshTokenService.revokeAll(userId);
@@ -127,7 +128,7 @@ public class UserService {
      */
     @Transactional
     public void withdraw(Long userId, String password) {
-        User user = findActiveUser(userId);
+        User user = findActiveUserForUpdate(userId);
         verifyPassword(user, password);
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.USER_SUSPENDED,
@@ -136,7 +137,7 @@ public class UserService {
         user.withdraw(OffsetDateTime.now(clock));
         refreshTokenService.revokeAll(userId);
         // 커밋 뒤 클릭용 상태 캐시를 WITHDRAWN으로 덮는다. 남은 access 토큰의 클릭을 막는다 (#47)
-        eventPublisher.publishEvent(new UserStatusChangedEvent(userId, UserStatus.WITHDRAWN));
+        eventPublisher.publishEvent(UserStatusChangedEvent.of(user));
     }
 
     private void verifyPassword(User user, String rawPassword) {
@@ -147,8 +148,16 @@ public class UserService {
 
     /** 토큰은 유효해도 회원이 없거나 탈퇴했으면 401 {@code COMMON_UNAUTHORIZED} (재발급과 같은 기준) */
     private User findActiveUser(Long userId) {
-        return userRepository.findById(userId)
-                .filter(found -> found.getDeletedAt() == null)
+        return requireActive(userRepository.findById(userId), userId);
+    }
+
+    /** 회원 행을 잠근다. 정지 처리와 겹쳐도 최신 상태로 판단하고, 정지와 같은 순서(회원 → refresh 토큰)로 잠가 교착을 피한다 */
+    private User findActiveUserForUpdate(Long userId) {
+        return requireActive(userRepository.findByIdForUpdate(userId), userId);
+    }
+
+    private static User requireActive(Optional<User> user, Long userId) {
+        return user.filter(found -> found.getDeletedAt() == null)
                 .orElseThrow(() -> new BusinessException(ErrorCode.COMMON_UNAUTHORIZED, "없거나 탈퇴한 회원: " + userId));
     }
 

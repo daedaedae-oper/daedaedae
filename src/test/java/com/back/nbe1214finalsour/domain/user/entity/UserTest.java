@@ -8,33 +8,42 @@ import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import java.time.OffsetDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class UserTest {
 
-    @ParameterizedTest(name = "{0}")
-    @EnumSource(value = UserStatus.class, names = {"ACTIVE", "SUSPENDED", "BANNED"})
-    @DisplayName("관리자 상태 변경: ACTIVE·SUSPENDED·BANNED로 바꿀 수 있다")
-    void changeStatus(UserStatus status) {
+    private static final OffsetDateTime UNTIL = OffsetDateTime.parse("2026-12-10T12:00:00+09:00");
+
+    @Test
+    @DisplayName("기간 정지·영구 정지·해제: 끝나는 시각은 기간 정지에만 있고, 바꿀 때마다 버전이 1씩 오른다")
+    void suspendBanRelease() {
         User user = newUser();
-        user.changeStatus(UserStatus.SUSPENDED);
 
-        user.changeStatus(status);
+        user.suspend(UNTIL);
+        assertThat(user.getStatus()).isEqualTo(UserStatus.SUSPENDED);
+        assertThat(user.getSuspendedUntil()).isEqualTo(UNTIL);
+        assertThat(user.getStatusVersion()).isEqualTo(1);
 
-        assertThat(user.getStatus()).isEqualTo(status);
-        assertThat(user.getDeletedAt()).isNull();
+        user.ban();
+        assertThat(user.getStatus()).isEqualTo(UserStatus.BANNED);
+        assertThat(user.getSuspendedUntil()).isNull();
+        assertThat(user.getStatusVersion()).isEqualTo(2);
+
+        user.release();
+        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(user.getSuspendedUntil()).isNull();
+        assertThat(user.getStatusVersion()).isEqualTo(3);
     }
 
     @Test
-    @DisplayName("관리자 상태 변경으로 탈퇴시킬 수 없다: 400 COMMON_INVALID_INPUT (탈퇴는 deleted_at이 함께 필요하다)")
-    void cannotChangeToWithdrawn() {
+    @DisplayName("기간 정지는 끝나는 시각부터 끝난 것으로 본다. 영구 정지는 끝나지 않는다")
+    void suspensionExpiry() {
         User user = newUser();
+        user.suspend(UNTIL);
 
-        assertThatThrownBy(() -> user.changeStatus(UserStatus.WITHDRAWN))
-                .isInstanceOfSatisfying(BusinessException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.COMMON_INVALID_INPUT));
-        assertThat(user.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        assertThat(user.isSuspensionExpired(UNTIL.minusSeconds(1))).isFalse();
+        assertThat(user.isSuspensionExpired(UNTIL)).isTrue();
+        user.ban();
+        assertThat(user.isSuspensionExpired(UNTIL.plusYears(100))).isFalse();
     }
 
     @Test
@@ -43,7 +52,7 @@ class UserTest {
         User user = newUser();
         user.withdraw(OffsetDateTime.now());
 
-        assertThatThrownBy(() -> user.changeStatus(UserStatus.ACTIVE))
+        assertThatThrownBy(user::release)
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
         assertThat(user.getStatus()).isEqualTo(UserStatus.WITHDRAWN);

@@ -136,7 +136,7 @@ public class ClickActionGuard {
         UserStatus userStatus = userStatusCache.find(userId).orElse(null);
         if (userStatus == null) {
             User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-            userStatus = userStatusCache.fillIfAbsent(userId, user.getStatus());
+            userStatus = userStatusCache.fill(userId, user.getStatus(), user.getStatusVersion());
         }
         if (userStatus != UserStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.USER_SUSPENDED);

@@ -307,7 +307,7 @@ class AllianceChatIntegrationTest {
     void existingSubscriptionRechecksAuthorization(String change) throws Exception {
         RawStompClient subscribed = joined(this.b);
         switch (change) {
-            case "suspended" -> this.jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", this.b.user().getId());
+            case "suspended" -> this.jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED', suspended_until = now() + interval '1 day' WHERE id = ?", this.b.user().getId());
             case "deleted-membership" -> this.jdbcTemplate.update(
                     "UPDATE alliance_university SET deleted_at = now() WHERE alliance_id = ? AND university_id = ?",
                     this.allianceId, this.b.universityId());

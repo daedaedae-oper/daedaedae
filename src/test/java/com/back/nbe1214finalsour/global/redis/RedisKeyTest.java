@@ -126,6 +126,7 @@ class RedisKeyTest {
                 "AUTH_SESSION|auth:session:%s|STRING|PLAIN",
                 // 회원 (User)
                 "USER_STATUS|user:%s:status|STRING|PLAIN",
+                "USER_STATUS_VERSION|user:%s:status-version|STRING|PLAIN",
                 "USER_CLICKER|user:%s:clicker|STRING|PLAIN",
                 "USER_EFFECT|user:%s:effect|HASH|JSON",
                 // 아이템 (Item)

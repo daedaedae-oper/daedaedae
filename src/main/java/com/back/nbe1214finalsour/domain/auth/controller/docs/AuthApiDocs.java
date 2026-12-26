@@ -69,7 +69,7 @@ public interface AuthApiDocs {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
                     description = "`AUTH_INVALID_CREDENTIALS` 이메일 또는 비밀번호 불일치"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
-                    description = "`USER_SUSPENDED` 이용이 제한된 계정"),
+                    description = "`USER_SUSPENDED` 이용이 제한된 계정. data에 status(SUSPENDED·BANNED)와 suspendedUntil이 있다"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
                     description = "`AUTH_LOGIN_LOCKED` 로그인 실패 횟수 초과 / " + AuthErrorDocs.IP_LIMIT)
     })
