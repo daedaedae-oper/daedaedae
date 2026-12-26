@@ -57,7 +57,7 @@ export function countAdministrativeRegions(schools: readonly SchoolLocation[]): 
 /** Only regions with registered schools appear in the service navigation. */
 export const SERVICE_REGION_GROUPS = {
   수도권: ['서울', '경기', '인천'], 강원: [], 충청: ['충북', '충남', '대전'],
-  영남: ['경북', '경남', '부산', '대구', '울산'], 호남: ['전북', '전남', '광주'], 제주: [],
+  경상: ['경북', '경남', '부산', '대구', '울산'], 전라: ['전북', '전남', '광주'], 제주: [],
 } as const satisfies Record<string, readonly AdministrativeRegion[]>;
 export type BroadMapRegion = keyof typeof SERVICE_REGION_GROUPS;
 export const BROAD_MAP_REGIONS = Object.keys(SERVICE_REGION_GROUPS) as BroadMapRegion[];

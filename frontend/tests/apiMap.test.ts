@@ -361,7 +361,7 @@ test('서비스 전국 지도는 TOP 3를 고정 카드와 메달 점으로 나�
   assert.equal(dots.getAttribute('aria-hidden'), 'true');
   assert.match(dots.className, /pointer-events-none/);
   assert.deepEqual([...dots.querySelectorAll<HTMLElement>('[data-top3-dot]')].map(node => node.dataset.top3Dot), ['1', '2', '2']);
-  assert.deepEqual([...dots.querySelectorAll<HTMLElement>('[data-top3-dot]')].map(node => node.dataset.top3Region), ['호남', '수도권', '영남']);
+  assert.deepEqual([...dots.querySelectorAll<HTMLElement>('[data-top3-dot]')].map(node => node.dataset.top3Region), ['전라', '수도권', '경상']);
   assert.equal(mapArea().querySelectorAll('[data-top-rank]').length, 3, '리본 없이 카드 항목만 TOP 3 표시를 가진다');
   const top = within(card).getByRole('button', { name: 'DGIST 전국 2위' });
   fireEvent.click(top);
@@ -457,7 +457,7 @@ test('지역 지도 빈 곳 더블 클릭은 전체 지도로 돌아가고, 전�
   assert.equal(mapArea().getAttribute('data-region'), '전체', '전국 지도에서는 아무 일도 없다');
 
   // A bubble double click: its first click zooms in, and the second lands on the zoomed map.
-  fireEvent.click(within(mapArea()).getByRole('button', { name: /^호남 대학 .*호남 확대$/ }));
+  fireEvent.click(within(mapArea()).getByRole('button', { name: /^전라 대학 .*전라 확대$/ }));
   clock.advance(500);
   fireEvent.click(within(mapArea()).getByRole('button', { name: /^광주 대학 .*광주 확대$/ }));
   clock.advance(200);
@@ -466,7 +466,7 @@ test('지역 지도 빈 곳 더블 클릭은 전체 지도로 돌아가고, 전�
 
   clock.advance(400);
   fireEvent.doubleClick(mapArea());
-  assert.equal(mapArea().getAttribute('data-region'), '호남');
+  assert.equal(mapArea().getAttribute('data-region'), '전라');
   clock.advance(500);
   fireEvent.doubleClick(mapArea());
   assert.equal(mapArea().getAttribute('data-region'), '전체');
@@ -506,7 +506,7 @@ test('모바일 지역 지도는 빈 곳 두 번 탭으로 전체로 돌아가�
   tap(mapArea(), 100, 100);
   clock.advance(150);
   tap(mapArea(), 110, 105);
-  assert.equal(mapArea().getAttribute('data-region'), '호남');
+  assert.equal(mapArea().getAttribute('data-region'), '전라');
   clock.advance(1000);
   tap(mapArea(), 100, 100);
   clock.advance(150);

@@ -77,7 +77,7 @@ const outside = (points: readonly { id: SchoolId; p: Point }[]) => MAP_AREAS_PX.
 });
 
 test('확대한 권역(충청 제외)에서 학교 마커가 겹치지 않고 모든 지도 크기에서 보이는 영역 안에 있다', () => {
-  const regions: SchoolFilterRegion[] = ['수도권', '강원', '영남', '호남', '제주'];
+  const regions: SchoolFilterRegion[] = ['수도권', '강원', '경상', '전라', '제주'];
   for (const region of regions) {
     const viewport = regionViewport(region);
     const points = legacySchools.filter((school) => school.filterRegion === region).map((school) => ({ id: school.id, p: regionMarkerPx(school.id, viewport)! }));
@@ -203,7 +203,7 @@ test('검색은 권역 필터 뒤에 이름·약칭·도시로 찾고 순위 순
   assert.ok(filterSchools(views, '수도권', '한양').some((school) => school.id === SCHOOL_ID.hanyang));
   assert.deepEqual(filterSchools(views, '제주', '한양'), []);
   assert.deepEqual(filterSchools(views, '전체', '존재하지않는학교'), []);
-  const ranks = filterSchools(views, '영남', '').map((school) => school.rank);
+  const ranks = filterSchools(views, '경상', '').map((school) => school.rank);
   assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b));
 });
 

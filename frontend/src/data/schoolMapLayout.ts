@@ -10,7 +10,7 @@ import mapLayers from '../assets/images/map/layers.json';
 export type SchoolRegion = UniversityItem['region'];
 export type SchoolFilterRegion = UniversityItem['filterRegion'];
 
-export const MAP_REGIONS = ['전체', '수도권', '강원', '충청', '영남', '호남', '제주'] as const;
+export const MAP_REGIONS = ['전체', '수도권', '강원', '충청', '경상', '전라', '제주'] as const;
 export const SERVICE_MAP_REGIONS = ['전체', ...BROAD_MAP_REGIONS, ...ADMINISTRATIVE_REGIONS.filter(region => region !== '세종' && region !== '강원' && region !== '제주')] as const;
 export type MapRegion = (typeof MAP_REGIONS)[number] | AdministrativeMapRegion;
 
@@ -26,8 +26,8 @@ export const REGION_TO_FILTER: Readonly<Record<SchoolRegion, SchoolFilterRegion>
   강원: '강원',
   충북: '충청',
   '충남·대전': '충청',
-  전라: '호남',
-  경상: '영남',
+  전라: '전라',
+  경상: '경상',
   제주: '제주',
 };
 
@@ -144,8 +144,8 @@ export const SERVICE_BROAD_CLUSTERS: readonly MapCluster<BroadMapRegion>[] = [
   { id: 'capital', region: '수도권', x: 32.636, y: 21.768, size: 'w-12 h-12', fontSize: 'text-[9px]', bg: '#eee1fa', textColor: '#494182' },
   { id: 'gangwon', region: '강원', x: 54.180, y: 22.704, size: 'w-9 h-9', fontSize: 'text-[9px]', bg: '#dcf1dc', textColor: '#315e45' },
   { id: 'chungcheong', region: '충청', x: 38.256, y: 40.502, size: 'w-11 h-11', fontSize: 'text-[9px]', bg: '#f7dfbb', textColor: '#804925' },
-  { id: 'yeongnam', region: '영남', x: 66.357, y: 52.679, size: 'w-11 h-11', fontSize: 'text-[9px]', bg: '#f2dede', textColor: '#883d39' },
-  { id: 'honam', region: '호남', x: 29.825, y: 61.109, size: 'w-11 h-11', fontSize: 'text-[9px]', bg: '#d5ede0', textColor: '#315d4e' },
+  { id: 'gyeongsang', region: '경상', x: 66.357, y: 52.679, size: 'w-11 h-11', fontSize: 'text-[9px]', bg: '#f2dede', textColor: '#883d39' },
+  { id: 'jeolla', region: '전라', x: 29.825, y: 61.109, size: 'w-11 h-11', fontSize: 'text-[9px]', bg: '#d5ede0', textColor: '#315d4e' },
   { id: 'jeju', region: '제주', x: 24, y: 93, size: 'w-9 h-9', fontSize: 'text-[9px]', bg: '#f8e8d2', textColor: '#984c2e' },
 ];
 

@@ -69,7 +69,7 @@ const inspect = () => evaluate(`(() => {
   });
 })()`);
 
-const REGIONS = ['전체', '수도권', '강원', '충청', '영남', '호남', '제주'];
+const REGIONS = ['전체', '수도권', '강원', '충청', '경상', '전라', '제주'];
 const failures = [];
 const report = [];
 async function selectRegion(region, index) {

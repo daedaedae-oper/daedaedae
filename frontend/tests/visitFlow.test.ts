@@ -66,7 +66,7 @@ test('실제 경로: 캠퍼스 지도 탭 → 단일 지도 → 방문 → 지�
   click('지도');
   assert.equal(screen.getAllByTestId('map-area').length, 1, '단일 지도로 들어간다(D1)');
 
-  fireEvent.click(chip('영남'));
+  fireEvent.click(chip('경상'));
   fireEvent.change(searchBox(), { target: { value: '부산' } });
   const pusan = view(SCHOOL_ID.pusan);
   click(`${pusan.name} 방문`);
@@ -84,7 +84,7 @@ test('실제 경로: 캠퍼스 지도 탭 → 단일 지도 → 방문 → 지�
   assertAbsent(screen.queryByRole('dialog', { name: `${pusan.name} 학교 정보` }));
 
   click('지도로 돌아가기');
-  assert.equal(chip('영남').getAttribute('aria-pressed'), 'true');
+  assert.equal(chip('경상').getAttribute('aria-pressed'), 'true');
   assert.equal(searchBox().value, '부산');
   const marker = within(screen.getByTestId('map-area')).getByRole('button', { name: new RegExp(`^${pusan.name} 전국`) });
   assert.equal(marker.getAttribute('aria-pressed'), 'true');
@@ -93,8 +93,8 @@ test('실제 경로: 캠퍼스 지도 탭 → 단일 지도 → 방문 → 지�
 test('A 방문 → 지도 → B 방문에서 학교 정보가 바뀌고 내 학교로 돌아가면 캠퍼스가 열린다', () => {
   mountApp();
   clickTestView('🗺️ 단일 폰 지도');
-  fireEvent.click(chip('영남'));
-  const [a, b] = filterSchools(views, '영남', '');
+  fireEvent.click(chip('경상'));
+  const [a, b] = filterSchools(views, '경상', '');
   click(`${a.name} 방문`);
   visitHeading(a.name);
   click('지도로 돌아가기');
