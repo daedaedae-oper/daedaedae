@@ -4,7 +4,6 @@ import com.back.nbe1214finalsour.domain.auth.dto.ReissueResponse;
 import com.back.nbe1214finalsour.domain.auth.service.RefreshTokenService.ConsumedToken;
 import com.back.nbe1214finalsour.domain.auth.service.RefreshTokenService.IssuedSession;
 import com.back.nbe1214finalsour.domain.user.entity.User;
-import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.repository.UserRepository;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
@@ -36,6 +35,7 @@ public class TokenReissueService {
 
     private final RefreshTokenService refreshTokenService;
     private final UserRepository userRepository;
+    private final LoginStatusPolicy loginStatusPolicy;
     private final JwtProvider jwtProvider;
     private final LoginSessionStore loginSessionStore;
 
@@ -50,7 +50,7 @@ public class TokenReissueService {
         ConsumedToken consumed = refreshTokenService.consume(refreshToken);
         Long userId = consumed.userId();
         User user = userRepository.findById(userId)
-                .filter(found -> found.getDeletedAt() == null && found.getStatus() == UserStatus.ACTIVE)
+                .filter(loginStatusPolicy::canLogin)
                 .orElseThrow(() -> RefreshTokenService.invalid("재발급 거부: 활동 중이 아닌 회원 userId=" + userId));
 
         String sessionId;
