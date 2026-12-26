@@ -2,6 +2,7 @@ package com.back.nbe1214finalsour.domain.auth.event;
 
 import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.event.PasswordChangedEvent;
+import com.back.nbe1214finalsour.domain.user.event.UserRoleChangedEvent;
 import com.back.nbe1214finalsour.domain.user.event.UserStatusChangedEvent;
 import com.back.nbe1214finalsour.global.security.LoginSessionStore;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * <ul>
  *   <li>회원이 {@code ACTIVE}가 아니게 됨(탈퇴, 관리자 정지·차단, SCRUM-87). 재발급도 회원 상태에서 거부된다</li>
  *   <li>비밀번호 변경 (SCRUM-98). refresh 토큰은 이미 모두 지워져 재발급도 401이고, 새 비밀번호로 다시 로그인한다</li>
+ *   <li>권한 변경 (관리자 지정·해제). 권한이 access 토큰에 들어 있어 다시 로그인해야 한다</li>
  * </ul>
  *
  * <p>Redis 실패는 로그만 남긴다. 상태·비밀번호 변경은 이미 커밋됐으므로 요청을 실패로 만들지 않는다.
@@ -41,6 +43,11 @@ public class LoginSessionCleanupListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPasswordChanged(PasswordChangedEvent event) {
         deleteSession(event.userId(), "비밀번호 변경");
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onUserRoleChanged(UserRoleChangedEvent event) {
+        deleteSession(event.userId(), "권한 변경");
     }
 
     private void deleteSession(Long userId, String reason) {

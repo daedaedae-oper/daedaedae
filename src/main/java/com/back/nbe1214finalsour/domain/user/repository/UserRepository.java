@@ -9,7 +9,10 @@ import java.util.Optional;
 
 import com.back.nbe1214finalsour.domain.user.repository.projections.UserUniv;
 import com.back.nbe1214finalsour.global.security.Role;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -47,4 +50,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("select u.id, u.universityId from User u where u.id in :ids")
     List<UserUniv> findUniversityIdsByIdIn(@Param("ids") Collection<Long> ids);
+
+    /**
+     * 활동 중인 관리자(ADMIN·ACTIVE·미탈퇴) 행을 ID 오름차순으로 잠가 조회한다.
+     * 관리자끼리 동시에 서로를 해제할 때 한 줄로 세워 마지막 관리자가 남게 한다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.role = com.back.nbe1214finalsour.global.security.Role.ADMIN"
+            + " and u.status = com.back.nbe1214finalsour.domain.user.entity.UserStatus.ACTIVE"
+            + " and u.deletedAt is null order by u.id asc")
+    List<User> findActiveAdminsForUpdate();
+
+    /**
+     * 권한 열만 바꾼다. {@code updated_at}은 {@code trg_users_updated_at} 트리거가 값이 바뀔 때만 갱신한다.
+     * 영속성 컨텍스트를 거치지 않는 벌크 UPDATE라 앞뒤로 flush·clear 한다.
+     *
+     * @return 바뀐 행 수. 0이면 없거나 탈퇴한 회원
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET role = :role WHERE id = :id AND deleted_at IS NULL", nativeQuery = true)
+    int updateRole(@Param("id") Long id, @Param("role") String role);
 }

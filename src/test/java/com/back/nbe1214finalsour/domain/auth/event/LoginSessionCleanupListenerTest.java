@@ -1,12 +1,14 @@
 package com.back.nbe1214finalsour.domain.auth.event;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.event.PasswordChangedEvent;
+import com.back.nbe1214finalsour.domain.user.event.UserRoleChangedEvent;
 import com.back.nbe1214finalsour.domain.user.event.UserStatusChangedEvent;
 import com.back.nbe1214finalsour.global.security.LoginSessionStore;
 import org.junit.jupiter.api.DisplayName;
@@ -70,6 +72,30 @@ class LoginSessionCleanupListenerTest {
         willThrow(new RedisConnectionFailureException("down")).given(loginSessionStore).delete(USER_ID);
 
         assertThatCode(() -> listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, UserStatus.WITHDRAWN)))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("권한이 바뀌면 세션 키를 지운다")
+    void deletesSessionWhenRoleChanged() {
+        // given
+        UserRoleChangedEvent event = new UserRoleChangedEvent(USER_ID);
+
+        // when
+        listener.onUserRoleChanged(event);
+
+        // then
+        then(loginSessionStore).should().delete(USER_ID);
+    }
+
+    @Test
+    @DisplayName("권한 변경 뒤 Redis 실패는 로그만 남기고 던지지 않는다")
+    void redisFailureOnRoleChangeDoesNotPropagate() {
+        // given
+        willThrow(new RedisConnectionFailureException("down")).given(loginSessionStore).delete(USER_ID);
+
+        // when / then
+        assertThatCode(() -> listener.onUserRoleChanged(new UserRoleChangedEvent(USER_ID)))
                 .doesNotThrowAnyException();
     }
 }
