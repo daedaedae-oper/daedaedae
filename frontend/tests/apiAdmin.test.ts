@@ -133,7 +133,7 @@ test('관리자 화면은 답변 대기 문의 수와 관리자 메뉴를 보인
   assert.deepEqual(adminCalls(f.calls), [{ route: 'GET /api/v1/admin/supports', search: '?status=RECEIVED&page=0&size=1', auth: 'Bearer access-1' }]);
   const menu = screen.getByRole('navigation', { name: '관리자 메뉴' });
   const labels = [...menu.querySelectorAll('button')].map((button) => button.firstChild?.textContent);
-  assert.deepEqual(labels, ['문의 처리', '회원 정지·해제', '어뷰징 순위', '테스트 도구']);
+  assert.deepEqual(labels, ['문의 처리', '회원 정지·해제', '관리자 지정·해제', '어뷰징 순위', '테스트 도구']);
 });
 
 test('403 COMMON_FORBIDDEN이면 권한 안내를 보이고 내 정보를 다시 읽는다. USER로 바뀌면 비관리자 안내가 된다', async () => {

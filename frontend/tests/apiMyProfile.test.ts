@@ -118,6 +118,7 @@ test('내 정보를 보이고, 닉네임을 바꾸면 PATCH 응답의 닉네임�
   // The answer carries an older score than the cache: a click batch landed while the PATCH was on its way.
   const f = mount({ patch: ({ nickname }) => ok({ ...STUDENT, nickname, totalContribScore: 1000 }) });
   await waitFor(() => assert.equal(screen.getByTestId('my-info-nickname').textContent, '카이새내기'));
+  assert.equal(screen.getByTestId('my-info-id').textContent, '3');
   assert.equal(screen.getByTestId('my-info-email').textContent, 'student@kaist.ac.kr');
   assert.equal(screen.getByTestId('my-info-university').textContent, 'KAIST');
   assert.equal(screen.getByTestId('my-info-department').textContent, '전산학부');
