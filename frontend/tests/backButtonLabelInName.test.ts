@@ -79,6 +79,9 @@ test('관리자 홈·문의 목록·상세·어뷰징의 뒤로 버튼은 목적
   await screen.findByRole('heading', { name: '문의 상세' }); checkLabels(container);
   fireEvent.click(screen.getByRole('button', { name: '문의 목록으로 돌아가기' }));
   fireEvent.click(screen.getByRole('button', { name: '관리자 홈으로 돌아가기' }));
+  fireEvent.click(screen.getByRole('button', { name: /관리자 지정·해제/ }));
+  await screen.findByRole('heading', { name: '관리자 지정·해제' }); checkLabels(container);
+  fireEvent.click(screen.getByRole('button', { name: '관리자 홈으로 돌아가기' }));
   fireEvent.click(screen.getByRole('button', { name: /어뷰징 순위/ }));
   await screen.findByRole('button', { name: '회원 #55 (학생) 상태 변경' }); checkLabels(container);
   fireEvent.click(screen.getByRole('button', { name: '회원 #55 (학생) 상태 변경' }));
