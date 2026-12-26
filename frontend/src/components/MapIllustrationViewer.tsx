@@ -140,7 +140,7 @@ export const MapIllustrationViewer: React.FC<MapIllustrationViewerProps> = ({
                 ⛰️ 산맥 & 하천 수계
               </span>
               <p className="text-[#8b5327] leading-tight">
-                동쪽을 따라 뻗은 태백산맥 능선과 설산 봉우리, 서울을 가로지르는 한강 줄기 및 영남을 굽이치는 낙동강 수계가 선명한 픽셀로 흐릅니다.
+                동쪽을 따라 뻗은 태백산맥 능선과 설산 봉우리, 서울을 가로지르는 한강 줄기 및 경상도를 굽이치는 낙동강 수계가 선명한 픽셀로 흐릅니다.
               </p>
             </div>
 

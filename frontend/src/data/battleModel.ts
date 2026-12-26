@@ -316,7 +316,7 @@ export function createInitialMockBattles(baseTime: number = Date.now(), config: 
       scores: Object.freeze({ requesterScore: 12450, recipientScore: 11800 }),
       updatedAt: baseTime - 2 * 3600_000,
     }),
-    // 샘플 4: 대기 중인 경기 신청 (호남 -> 과기원). 빠른 만료는 과기원 +42h
+    // 샘플 4: 대기 중인 경기 신청 (전라 -> 과기원). 빠른 만료는 과기원 +42h
     Object.freeze({
       requestedStartTime: getDefaultRequestedStartTime(baseTime, config, baseTime + 42 * 3600_000, 3),
       id: 'battle-sample-pending-2v2',

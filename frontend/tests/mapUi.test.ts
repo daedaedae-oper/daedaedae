@@ -274,11 +274,11 @@ test('7개 권역 칩이 모두 동작하고 지도와 목록이 같은 권역�
 
 test('전국 지도의 권역 버블은 계산된 학교 수를 보이고 누른 권역으로 확대한다', () => {
   mount();
-  const gyeongsang = screen.getByRole('button', { name: '경상 대학 34개, 영남 확대' });
+  const gyeongsang = screen.getByRole('button', { name: '경상 대학 34개, 경상 확대' });
   assert.match(gyeongsang.textContent ?? '', /경상 34/);
   fireEvent.click(gyeongsang);
-  assert.equal(mapArea().getAttribute('data-region'), '영남');
-  assert.equal(chip('영남').getAttribute('aria-pressed'), 'true');
+  assert.equal(mapArea().getAttribute('data-region'), '경상');
+  assert.equal(chip('경상').getAttribute('aria-pressed'), 'true');
   fireEvent.click(chip('전체'));
   fireEvent.click(screen.getByRole('button', { name: /^충북 대학 \d+개, 충청 확대$/ }));
   assert.equal(mapArea().getAttribute('data-region'), '충청');

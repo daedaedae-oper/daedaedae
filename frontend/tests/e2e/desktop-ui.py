@@ -177,7 +177,7 @@ def mock_purchase(page):
 MAP_LIST_BASELINE = {(1024, 720): 2, (1280, 720): 0, (1366, 768): 0, (1440, 730): 0,
                      (1440, 900): 62, (1536, 864): 10, (1920, 1080): 226,
                      (2560, 1080): 226, (2560, 1440): 288}
-REGIONS = ['전체', '수도권', '강원', '충청', '영남', '호남', '제주']
+REGIONS = ['전체', '수도권', '강원', '충청', '경상', '전라', '제주']
 SEA = 'rgb(56, 189, 248)'
 
 
@@ -548,7 +548,7 @@ def mock_case(browser, args, width, height, dpr):
         snapshot(page, args.out / f'{name}-jeju.png')
         pins = {'제주': pin_metrics(area)}
         assert pins['제주']['total'] == 2
-        for region, school_count in (('수도권', 25), ('강원', 4), ('충청', 24), ('영남', 11), ('호남', 10)):
+        for region, school_count in (('수도권', 25), ('강원', 4), ('충청', 24), ('경상', 11), ('전라', 10)):
             regions.get_by_role('button', name=region, exact=True).click()
             expect(area).to_have_attribute('data-region', region)
             pins[region] = pin_metrics(area)

@@ -10,6 +10,7 @@ import type { MyInfo } from '../src/api/users';
 import type { UniversityDetail } from '../src/api/universities';
 import type { AttackRequest, AttackResponse } from '../src/api/attacks';
 import type { AssistResponse } from '../src/api/assists';
+import { clickBurst } from './helpers/clickBurst';
 import { installDialogStub } from './helpers/dialogStub';
 import { assertAbsent } from './helpers/domAssert';
 
@@ -124,7 +125,7 @@ test('캠퍼스 클릭은 1초 배치·대상 ID·Bearer를 보내고, 확정 �
   await waitFor(() => assert.ok(attackButton()));
   const button = attackButton();
   assert.equal(button.tagName, 'BUTTON', '키보드 기본 동작을 가진 native button');
-  for (let i = 0; i < 4; i++) fireEvent.click(button);
+  clickBurst(4, () => fireEvent.click(button));
   assert.equal(f.calls.length, 0, '클릭마다 요청하지 않는다');
   assert.equal(f.locked(), true, '내 학교 클릭·강화·구매 큐를 잠근다');
   assert.equal(screen.getByTestId('visit-score').textContent, '1,000점', '서버 응답 전 피해를 추측하지 않는다');
@@ -185,7 +186,12 @@ test('서비스 방문 버튼은 공격을 발생시키지 않고 HUD 정보와 
 test('1초 내 25회 공격은 하나의 요청으로 전송한다', async () => {
   const f = mount({ respond: (body) => ok({ ...ANSWER, acceptedClicks: body.clickCount }) });
   await waitFor(() => assert.ok(attackButton()));
-  for (let i = 0; i < 25; i++) fireEvent.click(attackButton());
+  // 느린 컴퓨터처럼 클릭 처리에 실제로 1초가 넘게 걸려도 클릭 시각이 1초 안이면 나누지 않는다
+  clickBurst(25, () => {
+    fireEvent.click(attackButton());
+    const until = performance.now() + 45;
+    while (performance.now() < until);
+  });
   await waitFor(() => assert.equal(attacks.pendingClicks, 0), { timeout: 3500 });
   assert.deepEqual(f.calls.map(({ body }) => body.clickCount), [25]);
   assert.ok(f.calls.every(({ body }) => body.targetUniversityId === SCHOOL_ID.pusan));
@@ -208,7 +214,7 @@ test('공격 전에 시작한 학교·내 정보 조회의 늦은 응답이 확�
     ]);
   });
   await waitFor(() => assert.equal(replies.length, 2));
-  for (let i = 0; i < 4; i++) fireEvent.click(attackButton());
+  clickBurst(4, () => fireEvent.click(attackButton()));
   await settle();
   await act(async () => { for (const reply of replies) reply(); await reads; });
   assert.equal(screen.getByTestId('visit-score').textContent, '988점');
@@ -309,7 +315,7 @@ for (const code of ['CLICK_TOO_FREQUENT', 'CLICK_COUNT_EXCEEDED']) {
   test(`429 ${code}는 확인창을 열고 확인 후 거절된 25회만 폐기한다`, async () => {
     const f = mount({ respond: () => fail(429, code) });
     await waitFor(() => assert.ok(attackButton()));
-    for (let i = 0; i < 25; i++) fireEvent.click(attackButton());
+    clickBurst(25, () => fireEvent.click(attackButton()));
     await waitFor(() => assert.equal(attacks.botCheck?.open, true), { timeout: 2500 });
     assert.equal(f.calls.length, 1);
     assert.equal(f.calls[0].body.clickCount, 25);
@@ -327,7 +333,7 @@ for (const code of ['CLICK_TOO_FREQUENT', 'CLICK_COUNT_EXCEEDED']) {
 test('지원 429도 확인 뒤 거절 배치를 재전송하지 않는다', async () => {
   const f = mount({ allies: [SCHOOL_ID.pusan], respond: () => fail(429, 'CLICK_COUNT_EXCEEDED') });
   await waitFor(() => assert.ok(assistButton()));
-  for (let i = 0; i < 25; i++) fireEvent.click(assistButton());
+  clickBurst(25, () => fireEvent.click(assistButton()));
   await waitFor(() => assert.equal(attacks.botCheck?.open, true), { timeout: 2500 });
   assert.equal(f.assistCalls[0].body.clickCount, 25);
   assert.equal(attacks.retryLimited, null);
@@ -435,7 +441,7 @@ test('연합 학교는 지원 버튼으로 바뀌어 /assists로 보내고, 서�
   assert.equal(screen.getByTestId('visit-attack-bar').dataset.mode, 'assist');
   assert.equal(screen.getByTestId('visit-attack-bar').textContent, '', '고정 안내 문구 없이 결과만 띄운다');
   assert.ok(screen.getByText('연합 학교를 클릭해 지원해 주세요!'), '활동이 없으면 연합 학교 지원 안내');
-  for (let i = 0; i < 4; i++) fireEvent.click(assistButton());
+  clickBurst(4, () => fireEvent.click(assistButton()));
   assert.equal(f.locked(), true, '공격과 같은 잠금을 쓴다');
   assert.equal(screen.getByTestId('visit-score').textContent, '1,000점', '서버 응답 전 점수를 추측하지 않는다');
   await waitFor(() => assert.match(screen.getByTestId('attack-result').textContent ?? '', /연합 지원/), { timeout: 2500 });
@@ -457,10 +463,10 @@ test('공격 응답의 대상 학교 활동으로 방문 화면에 클릭·공�
   await waitFor(() => assert.ok(attackButton()));
   const seen: Array<{ clicks: number; attacks: number; assists: number }> = [];
   const stop = activityHubFor(f.client).feed(SCHOOL_ID.pusan).subscribe((value) => seen.push(value));
-  for (let i = 0; i < 4; i++) fireEvent.click(attackButton());
+  clickBurst(4, () => fireEvent.click(attackButton()));
   await waitFor(() => assert.equal(seen.length, 1), { timeout: 2500 });
   await waitFor(() => assert.deepEqual(new Set(screen.getAllByTestId('other-click-particle').map((el) => el.dataset.kind)), new Set(['click', 'attack', 'assist'])), { timeout: 1500 });
-  for (let i = 0; i < 2; i++) fireEvent.click(attackButton());
+  clickBurst(2, () => fireEvent.click(attackButton()));
   await waitFor(() => assert.equal(seen.length, 2), { timeout: 2500 });
   stop();
   assert.deepEqual(f.calls.map(({ body }) => body.clickCount), [4, 2]);
@@ -475,9 +481,9 @@ test('지원 응답은 지원 수에서만 내 이전 지원을 빼고, 다른 �
   const hub = activityHubFor(f.client);
   const seen: Array<{ clicks: number; attacks: number; assists: number }> = [];
   const stop = hub.feed(SCHOOL_ID.pusan).subscribe((value) => seen.push(value));
-  for (let i = 0; i < 4; i++) fireEvent.click(assistButton());
+  clickBurst(4, () => fireEvent.click(assistButton()));
   await waitFor(() => assert.equal(seen.length, 1), { timeout: 2500 });
-  for (let i = 0; i < 3; i++) fireEvent.click(assistButton());
+  clickBurst(3, () => fireEvent.click(assistButton()));
   await waitFor(() => assert.equal(seen.length, 2), { timeout: 2500 });
   stop();
   assert.deepEqual(f.assistCalls.map(({ body }) => body.clickCount), [4, 3]);
@@ -520,7 +526,7 @@ test('연합 해제 뒤 첫 지원 거절은 대기분을 취소하고 잠금을
   } });
   await waitFor(() => assert.ok(assistButton()));
   f.queryClient.setQueryData(allianceKeys.mine(ME.id), { marker: true });
-  for (let i = 0; i < 25; i++) fireEvent.click(assistButton());
+  clickBurst(25, () => fireEvent.click(assistButton()));
   await waitFor(() => assert.equal(attacks.pendingClicks, 0), { timeout: 2500 });
   assert.equal(f.locked(), false);
   assert.equal(f.assistCalls.length, 1);
@@ -537,7 +543,7 @@ test('지원 응답 유실 뒤 연합 거절은 미확정 배치와 대기분을
     return fail(400, 'ASSIST_NOT_ALLY');
   } });
   await waitFor(() => assert.ok(assistButton()));
-  for (let i = 0; i < 25; i++) fireEvent.click(assistButton());
+  clickBurst(25, () => fireEvent.click(assistButton()));
   await waitFor(() => assert.equal(attacks.blocked, true), { timeout: 3500 });
   assert.equal(f.assistCalls.length, 2);
   assert.deepEqual(f.assistCalls[0].body, f.assistCalls[1].body);
@@ -558,7 +564,7 @@ test('동맹 공격 거절은 상세를 갱신하고 대기 공격을 취소하�
     return fail(400, 'ATTACK_ALLY_UNIVERSITY');
   } });
   await waitFor(() => assert.ok(attackButton()));
-  for (let i = 0; i < 25; i++) fireEvent.click(attackButton());
+  clickBurst(25, () => fireEvent.click(attackButton()));
   await waitFor(() => assert.ok(assistButton()), { timeout: 2500 });
   assert.ok(detailReads >= 2, '5초 주기 조회를 기다리지 않고 상세를 재조회한다');
   assert.match(screen.getByRole('alert').textContent ?? '', /같은 연합.*공격할 수 없/);
@@ -582,7 +588,7 @@ test('응답 유실 뒤 동맹 거절은 상세만 갱신하고 이전 공격의
     return fail(400, 'ATTACK_ALLY_UNIVERSITY');
   } });
   await waitFor(() => assert.ok(attackButton()));
-  for (let i = 0; i < 25; i++) fireEvent.click(attackButton());
+  clickBurst(25, () => fireEvent.click(attackButton()));
   await waitFor(() => assert.equal(attacks.blocked, true), { timeout: 3500 });
   await waitFor(() => assert.ok(assistButton()));
   assert.equal((assistButton() as HTMLButtonElement).disabled, true);

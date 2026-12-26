@@ -4,14 +4,14 @@ import { MAP_REGIONS, SERVICE_MAP_REGIONS, regionViewport } from '../src/data/sc
 import { mapRegionMotion } from '../src/utils/mapRegionMotion';
 
 // Signs on the national map: west/east for x, north/south for y. Column order matches `regions`.
-const regions = ['전체', '수도권', '강원', '충청', '영남', '호남', '제주'] as const;
+const regions = ['전체', '수도권', '강원', '충청', '경상', '전라', '제주'] as const;
 const expected: Record<(typeof MAP_REGIONS)[number], string[]> = {
   전체: ['—', '--', '+-', '--', '++', '-+', '-+'],
   수도권: ['++', '—', '+-', '++', '++', '++', '-+'],
   강원: ['-+', '-+', '—', '-+', '++', '-+', '-+'],
   충청: ['++', '--', '+-', '—', '++', '-+', '-+'],
-  영남: ['--', '--', '--', '--', '—', '-+', '-+'],
-  호남: ['+-', '--', '+-', '+-', '+-', '—', '-+'],
+  경상: ['--', '--', '--', '--', '—', '-+', '-+'],
+  전라: ['+-', '--', '+-', '+-', '+-', '—', '-+'],
   제주: ['+-', '+-', '+-', '+-', '+-', '+-', '—'],
 };
 const sign = (value: number) => value === 0 ? '0' : value < 0 ? '-' : '+';

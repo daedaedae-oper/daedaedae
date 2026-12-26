@@ -1,5 +1,7 @@
 package com.back.nbe1214finalsour.domain.user.controller.docs;
 
+import com.back.nbe1214finalsour.domain.user.dto.AdminUserRoleRequest;
+import com.back.nbe1214finalsour.domain.user.dto.AdminUserRoleResponse;
 import com.back.nbe1214finalsour.domain.user.dto.AdminUserStatusRequest;
 import com.back.nbe1214finalsour.domain.user.dto.AdminUserStatusResponse;
 import com.back.nbe1214finalsour.global.response.ApiResponse;
@@ -24,4 +26,18 @@ public interface AdminUserApiDocs {
                     description = "`USER_NOT_FOUND` 없거나 탈퇴한 회원")
     })
     ApiResponse<AdminUserStatusResponse> changeStatus(AuthUser admin, Long userId, AdminUserStatusRequest request);
+
+    @Operation(summary = "회원 권한 변경", description = "회원을 관리자로 지정하거나 해제한다. 지정과 해제 모두 refresh 토큰과 세션을 지운다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "변경 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+                    description = "`COMMON_INVALID_INPUT` 권한 값 오류 또는 관리자 자신의 권한 변경"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+                    description = UserErrorDocs.UNAUTHORIZED),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+                    description = "`COMMON_FORBIDDEN` 활동 중인 ADMIN 권한 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+                    description = "`USER_NOT_FOUND` 없거나 탈퇴한 회원")
+    })
+    ApiResponse<AdminUserRoleResponse> changeRole(AuthUser admin, Long userId, AdminUserRoleRequest request);
 }

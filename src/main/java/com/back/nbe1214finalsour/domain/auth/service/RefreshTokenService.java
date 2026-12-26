@@ -34,7 +34,7 @@ public class RefreshTokenService {
 
     /**
      * 로그인: 새 세션 ID를 만들고, 이 회원의 다른 기기 행을 모두 지운 뒤 그 세션의 refresh 토큰을 저장한다.
-     * Redis의 현재 세션은 호출한 쪽({@code LoginService})이 커밋 뒤 바꾼다.
+     * Redis의 현재 세션은 호출한 쪽({@code LoginSessionIssuer})이 커밋 뒤 바꾼다.
      *
      * @param previousToken 이 요청에 실려 온 이전 refresh 토큰 원문 (없으면 {@code null}). 다른 회원의 토큰이어도 지운다 (SCRUM-72 A)
      */

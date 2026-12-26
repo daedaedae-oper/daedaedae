@@ -43,8 +43,9 @@ public class User extends BaseTimeEntity {
     @Column(name = "clicker_id", nullable = false, updatable = false)
     private Long clickerId;
 
+    /** 프로필 수정 같은 다른 저장이 옛 권한을 되살리지 않도록 막는다. 변경은 {@code UserRepository.updateRole}로만 한다. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 20, updatable = false)
     private Role role;
 
     @Column(nullable = false, length = 30)
@@ -104,7 +105,7 @@ public class User extends BaseTimeEntity {
     }
 
     /**
-     * 권한을 정해 회원을 만든다. 가입 API를 거치지 않는 개발자 공용 계정(SCRUM-237)만 쓴다. 상태는 ACTIVE다.
+     * 권한을 정해 회원을 만든다. 가입 API를 거치지 않는 개발자 공용 계정(SCRUM-237)과 첫 관리자 계정만 쓴다. 상태는 ACTIVE다.
      * 나머지 인자는 {@link #create(Long, Long, String, String, String, String, OffsetDateTime)}와 같다.
      */
     public static User create(Long universityId, Long departmentId, String nickname, String email, String emailHash,

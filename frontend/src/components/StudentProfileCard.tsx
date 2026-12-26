@@ -4,10 +4,11 @@ import { ImageFallback } from './SharedImage';
 
 /** 내 정보와 공개 프로필이 공유하는 표시 필드. 비공개 내용은 호출자가 명시적으로 전달한다. */
 /** clickPowerHidden drops the per-click points from the clicker row (another student's info shows the level only). */
-export function StudentProfileCard({ info, label, email, admin, footer, clickPowerHidden = false }: {
-  info: UserProfile; label: string; email?: string; admin?: boolean; footer?: ReactNode; clickPowerHidden?: boolean;
+export function StudentProfileCard({ info, label, memberId, email, admin, footer, clickPowerHidden = false }: {
+  info: UserProfile; label: string; memberId?: number; email?: string; admin?: boolean; footer?: ReactNode; clickPowerHidden?: boolean;
 }) {
   const rows: Array<[string, string, string]> = [
+    ...(memberId === undefined ? [] : [['회원 ID', String(memberId), 'my-info-id'] as [string, string, string]]),
     ...(email === undefined ? [] : [['학교 이메일', email, 'my-info-email'] as [string, string, string]]),
     ['학교', info.university.name, 'my-info-university'],
     ['학과', info.department.name, 'my-info-department'],
