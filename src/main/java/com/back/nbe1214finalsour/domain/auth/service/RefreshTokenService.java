@@ -65,6 +65,15 @@ public class RefreshTokenService {
         return token;
     }
 
+    /** 토큰을 소비하지 않고 주인만 찾는다. 재발급이 토큰 행보다 회원 행을 먼저 잠그는 데 쓴다 */
+    @Transactional(readOnly = true)
+    public Optional<Long> findOwner(String token) {
+        if (token == null || token.isBlank()) {
+            return Optional.empty();
+        }
+        return refreshTokenRepository.findByToken(hash(token)).map(RefreshToken::getUserId);
+    }
+
     /**
      * 재발급에 쓸 토큰을 소비한다: 행을 지우고 회원 ID와 세션 ID를 돌려준다 (Rotation). 만료된 행도 지운 뒤 거부한다 (SCRUM-72 C).
      *

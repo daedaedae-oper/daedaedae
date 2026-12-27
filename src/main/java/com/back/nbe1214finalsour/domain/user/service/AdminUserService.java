@@ -1,14 +1,24 @@
 package com.back.nbe1214finalsour.domain.user.service;
 
 import com.back.nbe1214finalsour.domain.auth.service.RefreshTokenService;
+import com.back.nbe1214finalsour.domain.user.dto.AdminUserStatusRequest;
+import com.back.nbe1214finalsour.domain.user.dto.AdminUserStatusResponse;
 import com.back.nbe1214finalsour.domain.user.entity.User;
 import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
+import com.back.nbe1214finalsour.domain.user.entity.UserStatusHistory;
 import com.back.nbe1214finalsour.domain.user.event.UserRoleChangedEvent;
 import com.back.nbe1214finalsour.domain.user.event.UserStatusChangedEvent;
 import com.back.nbe1214finalsour.domain.user.repository.UserRepository;
+import com.back.nbe1214finalsour.domain.user.repository.UserStatusHistoryRepository;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
 import com.back.nbe1214finalsour.global.security.Role;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,34 +38,93 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final UserStatusHistoryRepository historyRepository;
+    private final UserStatusChanger userStatusChanger;
     private final RefreshTokenService refreshTokenService;
+    private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
-     * 같은 상태로 다시 바꿔도 같은 처리를 한다 (멱등).
+     * 회원의 지금 상태.
+     *
+     * @throws BusinessException 404 {@code USER_NOT_FOUND}: 없거나 탈퇴한 회원
+     */
+    @Transactional(readOnly = true)
+    public AdminUserStatusResponse getStatus(Long userId) {
+        return toResponse(requireMember(userRepository.findById(userId), userId));
+    }
+
+    /**
+     * 기간 정지·영구 정지·해제. 요청의 값 조합은 {@link AdminUserStatusRequest}가 확인한다.
+     *
+     * <p>요청한 관리자와 대상 회원의 행을 함께 잠근다. 관리자 둘이 서로를 정지해도 먼저 끝난 쪽만 되고,
+     * 다른 관리자가 먼저 바꾼 상태는 {@code version}이 달라 덮지 않는다.
      *
      * @param adminId 요청한 관리자 ID. 자기 자신은 바꿀 수 없다 (스스로 잠기는 것 방지)
      * @return 바뀐 뒤의 상태
-     * @throws BusinessException 404 {@code USER_NOT_FOUND}: 없거나 탈퇴한 회원.
-     *                           400 {@code COMMON_INVALID_INPUT}: {@code WITHDRAWN}으로 바꾸려 하거나 자기 자신
+     * @throws BusinessException 400 {@code COMMON_INVALID_INPUT}: 자기 자신.
+     *                           403 {@code COMMON_FORBIDDEN}: 요청한 사람이 더는 활동 중인 관리자가 아님.
+     *                           404 {@code USER_NOT_FOUND}: 없거나 탈퇴한 회원.
+     *                           409 {@code USER_STATUS_CONFLICT}: 관리자가 본 뒤 상태가 바뀜
      */
     @Transactional
-    public UserStatus changeStatus(Long adminId, Long userId, UserStatus status) {
+    public AdminUserStatusResponse changeStatus(Long adminId, Long userId, AdminUserStatusRequest request) {
         if (userId.equals(adminId)) {
             throw new BusinessException(ErrorCode.COMMON_INVALID_INPUT, "관리자 자신의 상태 변경: adminId=" + adminId);
         }
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "없는 회원: " + userId));
+        List<User> locked = userRepository.findAllByIdForUpdate(List.of(adminId, userId));
+        boolean requesterIsActiveAdmin = find(locked, adminId)
+                .filter(admin -> admin.getRole() == Role.ADMIN && admin.getStatus() == UserStatus.ACTIVE)
+                .isPresent();
+        if (!requesterIsActiveAdmin) {
+            throw new BusinessException(ErrorCode.COMMON_FORBIDDEN, "활동 중인 관리자가 아님: adminId=" + adminId);
+        }
+        User user = requireMember(find(locked, userId), userId);
+        if (user.getStatusVersion() != request.version()) {
+            throw new BusinessException(ErrorCode.USER_STATUS_CONFLICT, "회원 상태 충돌: userId=" + userId
+                    + ", 요청 version=" + request.version() + ", 현재 version=" + user.getStatusVersion());
+        }
+        if (request.status() == UserStatus.ACTIVE && user.getStatus() == UserStatus.ACTIVE) {
+            return toResponse(user);
+        }
 
-        UserStatus previous = user.getStatus();
-        // 탈퇴한 회원(404)·WITHDRAWN 요청(400)은 엔티티가 거절한다
-        user.changeStatus(status);
-        if (status != UserStatus.ACTIVE) {
+        String reason = request.reason() == null || request.reason().isBlank() ? null : request.reason().strip();
+        userStatusChanger.change(user, changeOf(request), adminId, reason);
+        if (request.status() != UserStatus.ACTIVE) {
             refreshTokenService.revokeAll(userId);
         }
-        eventPublisher.publishEvent(new UserStatusChangedEvent(userId, status));
-        log.info("회원 상태 변경 adminId={}, userId={}, {} -> {}", adminId, userId, previous, status);
-        return status;
+        return toResponse(user);
+    }
+
+    private Consumer<User> changeOf(AdminUserStatusRequest request) {
+        return switch (request.status()) {
+            case SUSPENDED -> {
+                OffsetDateTime until = OffsetDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS).plusDays(request.days());
+                yield user -> user.suspend(until);
+            }
+            case BANNED -> User::ban;
+            case ACTIVE -> User::release;
+            case WITHDRAWN -> throw new BusinessException(ErrorCode.COMMON_INVALID_INPUT, "관리자는 탈퇴시킬 수 없다");
+        };
+    }
+
+    private AdminUserStatusResponse toResponse(User user) {
+        if (user.getStatus() == UserStatus.ACTIVE || user.isSuspensionExpired(OffsetDateTime.now(clock))) {
+            return new AdminUserStatusResponse(user.getId(), UserStatus.ACTIVE, null, null, user.getStatusVersion());
+        }
+        String reason = historyRepository.findFirstByUserIdOrderByIdDesc(user.getId())
+                .map(UserStatusHistory::getReason).orElse(null);
+        return new AdminUserStatusResponse(user.getId(), user.getStatus(), user.getSuspendedUntil(), reason,
+                user.getStatusVersion());
+    }
+
+    private static Optional<User> find(List<User> users, Long id) {
+        return users.stream().filter(user -> user.getId().equals(id)).findFirst();
+    }
+
+    private static User requireMember(Optional<User> user, Long userId) {
+        return user.filter(found -> found.getDeletedAt() == null)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND, "없는 회원: " + userId));
     }
 
     /**

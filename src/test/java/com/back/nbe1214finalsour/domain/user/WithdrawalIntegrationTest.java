@@ -160,7 +160,8 @@ class WithdrawalIntegrationTest {
     @ValueSource(strings = {"SUSPENDED", "BANNED"})
     @DisplayName("정지·차단 회원은 403 USER_SUSPENDED이고 탈퇴되지 않는다 (탈퇴 후 재가입으로 정지를 피하는 것 방지)")
     void suspendedUserCannotWithdraw(String userStatus) throws Exception {
-        jdbcTemplate.update("UPDATE users SET status = ? WHERE id = ?", userStatus, user.getId());
+        jdbcTemplate.update("UPDATE users SET status = ?, "
+                + "suspended_until = CASE WHEN ? = 'SUSPENDED' THEN now() + interval '1 day' END WHERE id = ?", userStatus, userStatus, user.getId());
 
         withdraw(accessTokenOf(user), PASSWORD)
                 .andExpect(status().isForbidden())

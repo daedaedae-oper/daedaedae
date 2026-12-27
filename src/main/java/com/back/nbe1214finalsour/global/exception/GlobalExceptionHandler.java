@@ -50,7 +50,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Metrics.counter("app.business.errors",
                 "code", errorCode.name(),
                 "status", String.valueOf(errorCode.getStatus().value())).increment();
-        return handleExceptionInternal(ex, ApiResponse.fail(errorCode), new HttpHeaders(), errorCode.getStatus(), request);
+        return handleExceptionInternal(ex, ApiResponse.fail(errorCode, ex.getData()), new HttpHeaders(), errorCode.getStatus(), request);
     }
 
     /**

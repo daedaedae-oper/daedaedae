@@ -287,7 +287,7 @@ class ChatSendIntegrationTest {
     @Test
     @DisplayName("연결 뒤 정지된 회원이 보내면 USER_SUSPENDED (보낼 때마다 상태를 다시 본다)")
     void suspendedAfterConnect() throws Exception {
-        this.jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED' WHERE id = ?", this.user.getId());
+        this.jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED', suspended_until = now() + interval '1 day' WHERE id = ?", this.user.getId());
 
         sendContent("정지된 뒤");
 

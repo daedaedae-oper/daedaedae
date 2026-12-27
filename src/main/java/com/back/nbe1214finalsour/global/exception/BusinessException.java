@@ -11,14 +11,22 @@ import lombok.Getter;
 public class BusinessException extends RuntimeException {
 
     private final ErrorCode errorCode;
+    /** 오류 응답의 {@code data}. 클라이언트에 그대로 나가므로 공개해도 되는 값만 넣는다. 보통은 {@code null} */
+    private final transient Object data;
 
     public BusinessException(ErrorCode errorCode) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
+        this.data = null;
     }
 
     public BusinessException(ErrorCode errorCode, String detail) {
+        this(errorCode, detail, null);
+    }
+
+    public BusinessException(ErrorCode errorCode, String detail, Object data) {
         super(detail);
         this.errorCode = errorCode;
+        this.data = data;
     }
 }

@@ -36,7 +36,7 @@ class LoginSessionCleanupListenerTest {
     @EnumSource(value = UserStatus.class, names = "ACTIVE", mode = EnumSource.Mode.EXCLUDE)
     @DisplayName("ACTIVE가 아니게 되면(탈퇴·정지·차단) 세션 키를 지운다")
     void deletesSessionWhenNotActive(UserStatus status) {
-        listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, status));
+        listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, status, 1L));
 
         verify(loginSessionStore).delete(USER_ID);
     }
@@ -44,7 +44,7 @@ class LoginSessionCleanupListenerTest {
     @Test
     @DisplayName("ACTIVE로 바뀌면(정지 해제 등) 세션을 건드리지 않는다")
     void keepsSessionWhenActive() {
-        listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, UserStatus.ACTIVE));
+        listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, UserStatus.ACTIVE, 1L));
 
         verifyNoInteractions(loginSessionStore);
     }
@@ -71,7 +71,7 @@ class LoginSessionCleanupListenerTest {
     void redisFailureDoesNotPropagate() {
         willThrow(new RedisConnectionFailureException("down")).given(loginSessionStore).delete(USER_ID);
 
-        assertThatCode(() -> listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, UserStatus.WITHDRAWN)))
+        assertThatCode(() -> listener.onUserStatusChanged(new UserStatusChangedEvent(USER_ID, UserStatus.WITHDRAWN, 1L)))
                 .doesNotThrowAnyException();
     }
 

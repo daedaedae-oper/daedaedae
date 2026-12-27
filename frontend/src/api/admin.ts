@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { useApiClient } from './ApiProvider';
 import type { ApiClient } from './client';
 import { isApiError } from './errors';
-import { useIsAdmin, useMyInfo, userKeys } from './users';
+import { getUserProfile, useIsAdmin, useMyInfo, userKeys, type UserProfile } from './users';
 import type { SupportDetail, SupportStatus } from './supports';
 
 /** ApiAccessDeniedHandler's answer to a signed-in member without the role. */
@@ -26,6 +26,7 @@ export const adminKeys = {
   pendingSupports: (adminId: number) => ['admin', adminId, 'supports', 'pending-count'] as const,
   supportList: (adminId: number, filter: AdminSupportFilter, page: number) => ['admin', adminId, 'supports', 'list', filter, page] as const,
   supportDetail: (adminId: number, supportId: number) => ['admin', adminId, 'supports', 'detail', supportId] as const,
+  user: (adminId: number, userId: number) => ['admin', adminId, 'user', userId] as const,
   abuseRankings: (adminId: number, page: number) => ['admin', adminId, 'abuse-rankings', page] as const,
 };
 
@@ -174,20 +175,61 @@ export function useAnswerAdminSupport(adminId: number, supportId: number) {
 
 // Member status and abuse ranking (SCRUM-174, plan .agents/01-PLAN/261119-1054-scrum174_admin_users_abuse.md).
 
-/** What an admin may set (AdminUserStatusRequest). WITHDRAWN is refused with 400: only the member can leave. */
+/** What an admin may set. SUSPENDED lasts a period, BANNED is permanent, ACTIVE lifts either. Only the member can withdraw. */
 export type AdminUserStatus = 'ACTIVE' | 'SUSPENDED' | 'BANNED';
+/** AdminUserStatusResponse, from both GET and PATCH. A suspension whose period is over is already ACTIVE here. */
 export interface AdminUserStatusResponse {
   userId: number;
   status: AdminUserStatus;
+  /** Only for SUSPENDED. */
+  suspendedUntil: string | null;
+  /** Shown to admins only. Null when not suspended, or suspended before reasons were kept. */
+  reason: string | null;
+  /** Goes back with the next change; a different value on the server is 409 USER_STATUS_CONFLICT. */
+  version: number;
+}
+/** AdminUserStatusRequest. `days` goes only with SUSPENDED; `reason` is required for SUSPENDED and BANNED. */
+export interface AdminUserStatusRequest {
+  status: AdminUserStatus;
+  days?: number;
+  reason?: string;
+  version: number;
 }
 export const USER_NOT_FOUND_CODE = 'USER_NOT_FOUND';
+export const USER_STATUS_CONFLICT_CODE = 'USER_STATUS_CONFLICT';
+/** AdminUserStatusRequest limits. */
+export const SUSPENSION_RULES = { maxDays: 365, maxReasonLength: 500 } as const;
+
+export function getUserStatus(client: ApiClient, userId: number, signal?: AbortSignal): Promise<AdminUserStatusResponse> {
+  return client.get(`/admin/users/${userId}/status`, { signal });
+}
 
 /**
- * Idempotent: the same status again is a 200 doing the same work. Suspending or banning revokes the member's refresh
- * tokens and login session, so their access token is a 401 on the next call and logging in is 403 USER_SUSPENDED.
+ * Suspending or banning revokes the member's refresh tokens and login session, so their access token is a 401 on the
+ * next call and logging in is 403 USER_SUSPENDED.
  */
-export function changeUserStatus(client: ApiClient, userId: number, status: AdminUserStatus, signal?: AbortSignal): Promise<AdminUserStatusResponse> {
-  return client.request(`/admin/users/${userId}/status`, { method: 'PATCH', body: { status }, signal });
+export function changeUserStatus(client: ApiClient, userId: number, request: AdminUserStatusRequest, signal?: AbortSignal): Promise<AdminUserStatusResponse> {
+  return client.request(`/admin/users/${userId}/status`, { method: 'PATCH', body: request, signal });
+}
+
+export interface AdminUser {
+  status: AdminUserStatusResponse;
+  profile: UserProfile;
+}
+
+/** The member's current status with the public profile, so the admin sees who the ID is. Always read fresh. */
+export function useAdminUser(adminId: number, userId: number | null) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: adminKeys.user(adminId, userId ?? 0),
+    queryFn: async ({ signal }): Promise<AdminUser> => {
+      const [status, profile] = await Promise.all([getUserStatus(client, userId!, signal), getUserProfile(client, userId!)]);
+      return { status, profile };
+    },
+    enabled: userId !== null,
+    staleTime: 0,
+    gcTime: 0,
+  });
 }
 
 /** The member ID typed by an admin, or the reason it cannot be sent. Changing oneself is a 400 on the server too. */
@@ -205,11 +247,15 @@ export function parseUserStatusTarget(input: string, adminId: number): { userId:
   return parseAdminUserTarget(input, adminId, '내 계정의 상태는 바꿀 수 없어요.');
 }
 
-export function useChangeUserStatus() {
+export function useChangeUserStatus(adminId: number) {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, status }: { userId: number; status: AdminUserStatus }) => changeUserStatus(client, userId, status),
+    mutationFn: ({ userId, request }: { userId: number; request: AdminUserStatusRequest }) => changeUserStatus(client, userId, request),
     retry: false,
+    onSuccess: (status, { userId }) => {
+      queryClient.setQueryData<AdminUser>(adminKeys.user(adminId, userId), (user) => user && { ...user, status });
+    },
   });
 }
 

@@ -228,7 +228,8 @@ class AdminUserRoleIntegrationTest {
                 .andExpect(jsonPath("$.code").value("COMMON_FORBIDDEN"));
         assertThat(roleOf(user.getId())).isEqualTo("USER");
 
-        jdbcTemplate.update("UPDATE users SET role = 'ADMIN', status = 'SUSPENDED' WHERE id = ?", admin.getId());
+        jdbcTemplate.update("UPDATE users SET role = 'ADMIN', status = 'SUSPENDED', "
+                + "suspended_until = now() + interval '1 day' WHERE id = ?", admin.getId());
         changeRole(staleAdminToken, user.getId(), "{\"role\":\"ADMIN\"}")
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("COMMON_FORBIDDEN"));

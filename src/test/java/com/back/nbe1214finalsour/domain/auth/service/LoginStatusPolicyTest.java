@@ -3,7 +3,6 @@ package com.back.nbe1214finalsour.domain.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.back.nbe1214finalsour.domain.user.entity.User;
-import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class LoginStatusPolicyTest {
     void suspendedUserCannotLogin() {
         // given
         User user = activeUser();
-        user.changeStatus(UserStatus.SUSPENDED);
+        user.suspend(OffsetDateTime.now().plusDays(1));
 
         // when
         boolean result = policy.canLogin(user);
@@ -45,7 +44,7 @@ class LoginStatusPolicyTest {
     void bannedUserCannotLogin() {
         // given
         User user = activeUser();
-        user.changeStatus(UserStatus.BANNED);
+        user.ban();
 
         // when
         boolean result = policy.canLogin(user);

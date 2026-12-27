@@ -162,6 +162,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       code: parsed.code,
       serverMessage: parsed.message,
       fieldErrors: parseFieldErrors(parsed.data),
+      data: parsed.data,
     });
   }
 

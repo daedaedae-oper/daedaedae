@@ -288,7 +288,8 @@ class LoginIntegrationTest {
     @ValueSource(strings = {"SUSPENDED", "BANNED"})
     @DisplayName("정지·차단 회원은 맞는 비밀번호면 403 USER_SUSPENDED이고 토큰을 발급하지 않는다. 틀린 비밀번호면 401 (상태를 드러내지 않음)")
     void suspendedUserIsForbidden(String status) throws Exception {
-        jdbcTemplate.update("UPDATE users SET status = ? WHERE id = ?", status, user.getId());
+        jdbcTemplate.update("UPDATE users SET status = ?, "
+                + "suspended_until = CASE WHEN ? = 'SUSPENDED' THEN now() + interval '1 day' END WHERE id = ?", status, status, user.getId());
 
         login(EMAIL, PASSWORD)
                 .andExpect(status().isForbidden())

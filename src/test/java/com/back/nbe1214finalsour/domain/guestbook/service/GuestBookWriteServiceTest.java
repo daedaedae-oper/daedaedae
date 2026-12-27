@@ -13,7 +13,6 @@ import com.back.nbe1214finalsour.domain.guestbook.repository.GuestBookRepository
 import com.back.nbe1214finalsour.domain.university.entity.University;
 import com.back.nbe1214finalsour.domain.university.repository.UniversityRepository;
 import com.back.nbe1214finalsour.domain.user.entity.User;
-import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.repository.UserRepository;
 import com.back.nbe1214finalsour.global.exception.BusinessException;
 import com.back.nbe1214finalsour.global.exception.ErrorCode;
@@ -114,7 +113,7 @@ class GuestBookWriteServiceTest {
 
     @Test
     void suspendedAuthorReturns403() {
-        author.changeStatus(UserStatus.SUSPENDED);
+        author.suspend(OffsetDateTime.now().plusDays(1));
         given(userRepository.findById(5L)).willReturn(Optional.of(author));
         assertError(ErrorCode.USER_SUSPENDED, () -> service.create(12L, 5L, "응원"));
         verify(redisTemplate, never()).opsForValue();

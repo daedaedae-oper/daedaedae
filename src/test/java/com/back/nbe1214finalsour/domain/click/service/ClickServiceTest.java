@@ -179,7 +179,7 @@ class ClickServiceTest {
         given(userStatusCache.find(USER_ID)).willReturn(Optional.empty());
         given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
         given(user.getStatus()).willReturn(UserStatus.ACTIVE);
-        given(userStatusCache.fillIfAbsent(USER_ID, UserStatus.ACTIVE)).willReturn(UserStatus.WITHDRAWN);
+        given(userStatusCache.fill(USER_ID, UserStatus.ACTIVE, 0L)).willReturn(UserStatus.WITHDRAWN);
 
         assertThatThrownBy(() -> clickService.click(USER_ID, UNIVERSITY_ID, DEPARTMENT_ID, request(3)))
                 .isInstanceOf(BusinessException.class)
@@ -200,7 +200,7 @@ class ClickServiceTest {
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.USER_NOT_FOUND);
 
-        verify(userStatusCache, never()).fillIfAbsent(anyLong(), any());
+        verify(userStatusCache, never()).fill(anyLong(), any(), anyLong());
     }
 
     // --- 0.5단계: 어뷰징 의심 표시 (SCRUM-118) ---
@@ -254,10 +254,10 @@ class ClickServiceTest {
     }
 
     @Test
-    @DisplayName("클릭 간격이 하나라도 0.01초 이하면 의심 표시를 남기고 CLICK_SHORT_INTERVAL. 제출 ID와 한도는 쓰지 않는다")
+    @DisplayName("0.01초 이하 간격으로 4번 이상 이어지면 의심 표시를 남기고 CLICK_SHORT_INTERVAL. 제출 ID와 한도는 쓰지 않는다")
     void click_shortIntervalFlags() {
         given(userStatusCache.find(USER_ID)).willReturn(Optional.of(UserStatus.ACTIVE));
-        ClickRequest request = new ClickRequest(SUBMISSION_ID, 3, new double[] {0.1, 0.01}, null, null);
+        ClickRequest request = new ClickRequest(SUBMISSION_ID, 5, new double[] {0.1, 0.01, 0, 0.01}, null, null);
 
         assertThatThrownBy(() -> clickService.click(USER_ID, UNIVERSITY_ID, DEPARTMENT_ID, request))
                 .extracting("errorCode")

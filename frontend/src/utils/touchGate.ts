@@ -1,5 +1,8 @@
 export const TOUCH_CLICK_DELAY_MS = 700;
 
+/** Fingers that may tap at once. ClickActionGuard accepts the same number of simultaneous clicks. */
+export const MAX_TOUCHES = 3;
+
 /** Tracks accepted contacts separately from ignored contacts; an ignored fourth contact never starts a tap. */
 export function createTouchGate() {
   const active = new Set<number>();
@@ -7,7 +10,7 @@ export function createTouchGate() {
   return {
     down(pointerId: number, now: number): boolean {
       lastTouch = now;
-      if (active.has(pointerId) || active.size >= 3) return false;
+      if (active.has(pointerId) || active.size >= MAX_TOUCHES) return false;
       active.add(pointerId);
       return true;
     },

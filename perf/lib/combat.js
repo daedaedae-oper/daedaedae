@@ -6,7 +6,7 @@
 //   (VU 10개면 9·10번 학교 → 1번 학교), 점수가 쌓이는 학교만 공격한다. 내 연합이 아니어서 공격할 수 있다
 // - 지원 대상은 내 연합의 짝 학교다
 // - 클릭·공격·지원은 회원당 요청·클릭 한도를 함께 쓴다. VU 1개 = 계정 1개, 1초에 한 번이라 한도를 넘지 않는다
-// - 서버는 클릭 간격(clickIntervals, 길이 clickCount - 1, 값 0.01 초과)을 검사하고, 12클릭 이상 요청을 180초에
+// - 서버는 클릭 간격(clickIntervals, 길이 clickCount - 1, 동시 클릭 3번까지)을 검사하고, 12클릭 이상 요청을 180초에
 //   150번까지만 받는다(SustainedClickLimiter). 1초에 한 번 보내므로 클릭 수는 11 이하여야 한다
 import http from 'k6/http';
 import exec from 'k6/execution';
@@ -18,7 +18,7 @@ import { UNIVERSITIES, accountForVu } from './accounts.js';
 import { PACE_SECONDS, tokenForVu, universityIdForVu, validateSessions } from './sessions.js';
 
 const CLICK_COUNT = Number(__ENV.CLICK_COUNT || 11);
-/** 클릭 사이 간격(초). 서버는 0.01 이하를 CLICK_SHORT_INTERVAL로 거절한다 */
+/** 클릭 사이 간격(초). 서버는 0.01 이하가 3번 이어지면 CLICK_SHORT_INTERVAL로 거절한다 */
 const CLICK_INTERVAL_SECONDS = 0.05;
 const PAIRS = UNIVERSITIES / 2;
 
@@ -197,7 +197,7 @@ export function combatOnce() {
     exec.test.abort(`${name} HTTP ${res.status}: 토큰 또는 계정의 요청·클릭 한도를 확인하세요.`);
   }
   if (body?.code === 'CLICK_SHORT_INTERVAL') {
-    exec.test.abort(`${name} CLICK_SHORT_INTERVAL: clickIntervals의 길이(clickCount - 1)와 값(0.01 초과)을 확인하세요.`);
+    exec.test.abort(`${name} CLICK_SHORT_INTERVAL: clickIntervals의 길이(clickCount - 1)와 값(0.01 이하가 3번 이어지면 거절)을 확인하세요.`);
   }
   if (['ATTACK_ALLY_UNIVERSITY', 'ASSIST_NOT_ALLY'].includes(body?.code)) {
     exec.test.abort(`${name} ${body.code}: 연합이 바뀌었습니다. alliances.js로 연합을 다시 확인하세요.`);
