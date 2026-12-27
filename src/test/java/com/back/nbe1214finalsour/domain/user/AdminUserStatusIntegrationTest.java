@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.back.nbe1214finalsour.IntegrationTest;
+import com.back.nbe1214finalsour.domain.user.dto.AdminUserStatusRequest;
 import com.back.nbe1214finalsour.domain.user.entity.User;
 import com.back.nbe1214finalsour.domain.user.entity.UserStatus;
 import com.back.nbe1214finalsour.domain.user.repository.UserRepository;
@@ -52,6 +53,8 @@ class AdminUserStatusIntegrationTest {
     private static final String DOMAIN = "scrum93-test.ac.kr";
     private static final String EMAIL = "student@" + DOMAIN;
     private static final String PASSWORD = "Passw0rd!";
+    private static final String SUSPEND_7_DAYS =
+            "{\"status\":\"SUSPENDED\",\"days\":7,\"reason\":\"욕설\",\"version\":0}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -94,6 +97,8 @@ class AdminUserStatusIntegrationTest {
         clearRedis();
         jdbcTemplate.update("DELETE FROM refresh_token WHERE user_id IN (SELECT id FROM users WHERE university_id = ?)",
                 universityId);
+        jdbcTemplate.update("DELETE FROM user_status_history WHERE user_id IN (SELECT id FROM users WHERE university_id = ?)",
+                universityId);
         jdbcTemplate.update("DELETE FROM users WHERE university_id = ?", universityId);
         jdbcTemplate.update("DELETE FROM uni_domain WHERE university_id = ?", universityId);
         jdbcTemplate.update("DELETE FROM department WHERE university_id = ?", universityId);
@@ -108,7 +113,7 @@ class AdminUserStatusIntegrationTest {
         assertThat(tokenHashesOf(user.getId())).hasSize(1);
         assertThat(redis.hasKey(RedisKey.AUTH_SESSION.of(user.getId()))).isTrue();
 
-        UserStatus changed = adminUserService.changeStatus(admin.getId(), user.getId(), target);
+        UserStatus changed = changeStatusTo(target);
 
         assertThat(changed).isEqualTo(target);
         assertThat(statusOf(user.getId())).isEqualTo(target.name());
@@ -125,9 +130,9 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("해제: ACTIVE로 돌아가고 상태 캐시도 ACTIVE, 다시 로그인할 수 있다")
     void reactivate() throws Exception {
-        adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.SUSPENDED);
+        changeStatusTo(UserStatus.SUSPENDED);
 
-        UserStatus changed = adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.ACTIVE);
+        UserStatus changed = changeStatusTo(UserStatus.ACTIVE);
 
         assertThat(changed).isEqualTo(UserStatus.ACTIVE);
         assertThat(statusOf(user.getId())).isEqualTo("ACTIVE");
@@ -140,18 +145,18 @@ class AdminUserStatusIntegrationTest {
     void activatingKeepsSession() throws Exception {
         String accessToken = loginAndGetAccessToken();
 
-        adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.ACTIVE);
+        changeStatusTo(UserStatus.ACTIVE);
 
         assertThat(tokenHashesOf(user.getId())).hasSize(1);
         me(accessToken).andExpect(status().isOk());
     }
 
     @Test
-    @DisplayName("이미 같은 상태여도 같은 처리를 한다 (멱등)")
+    @DisplayName("이미 영구 정지여도 최신 version이면 다시 정지할 수 있다")
     void idempotent() {
-        adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.BANNED);
+        changeStatusTo(UserStatus.BANNED);
 
-        assertThat(adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.BANNED))
+        assertThat(changeStatusTo(UserStatus.BANNED))
                 .isEqualTo(UserStatus.BANNED);
         assertThat(statusOf(user.getId())).isEqualTo("BANNED");
     }
@@ -159,7 +164,8 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("없는 회원이면 404 USER_NOT_FOUND")
     void notFound() {
-        assertThatThrownBy(() -> adminUserService.changeStatus(admin.getId(), Long.MAX_VALUE, UserStatus.SUSPENDED))
+        assertThatThrownBy(() -> adminUserService.changeStatus(admin.getId(), Long.MAX_VALUE,
+                requestOf(UserStatus.SUSPENDED, 0)))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
     }
@@ -169,7 +175,7 @@ class AdminUserStatusIntegrationTest {
     void withdrawnUserIsNotFound() {
         jdbcTemplate.update("UPDATE users SET status = 'WITHDRAWN', deleted_at = now() WHERE id = ?", user.getId());
 
-        assertThatThrownBy(() -> adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.ACTIVE))
+        assertThatThrownBy(() -> changeStatusTo(UserStatus.ACTIVE))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
         assertThat(statusOf(user.getId())).isEqualTo("WITHDRAWN");
@@ -178,7 +184,7 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("WITHDRAWN으로는 바꿀 수 없다: 400 COMMON_INVALID_INPUT")
     void cannotWithdraw() {
-        assertThatThrownBy(() -> adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.WITHDRAWN))
+        assertThatThrownBy(() -> changeStatusTo(UserStatus.WITHDRAWN))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.COMMON_INVALID_INPUT));
         assertThat(statusOf(user.getId())).isEqualTo("ACTIVE");
@@ -187,7 +193,8 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("관리자 자신의 상태는 바꿀 수 없다: 400 COMMON_INVALID_INPUT")
     void cannotChangeSelf() {
-        assertThatThrownBy(() -> adminUserService.changeStatus(admin.getId(), admin.getId(), UserStatus.SUSPENDED))
+        assertThatThrownBy(() -> adminUserService.changeStatus(admin.getId(), admin.getId(),
+                requestOf(UserStatus.SUSPENDED, 0)))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.COMMON_INVALID_INPUT));
         assertThat(statusOf(admin.getId())).isEqualTo("ACTIVE");
@@ -198,7 +205,7 @@ class AdminUserStatusIntegrationTest {
     void otherUserIsNotAffected() {
         insertToken(admin.getId(), "b".repeat(64));
 
-        adminUserService.changeStatus(admin.getId(), user.getId(), UserStatus.SUSPENDED);
+        changeStatusTo(UserStatus.SUSPENDED);
 
         assertThat(statusOf(admin.getId())).isEqualTo("ACTIVE");
         assertThat(tokenHashesOf(admin.getId())).containsExactly("b".repeat(64));
@@ -211,7 +218,7 @@ class AdminUserStatusIntegrationTest {
         String accessToken = JsonPath.read(loginResponse.getContentAsString(), "$.data.accessToken");
         String refreshToken = loginResponse.getCookie("refreshToken").getValue();
 
-        changeStatus(adminAccessToken(), user.getId(), "{\"status\":\"SUSPENDED\"}")
+        changeStatus(adminAccessToken(), user.getId(), SUSPEND_7_DAYS)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.userId").value(user.getId()))
                 .andExpect(jsonPath("$.data.status").value("SUSPENDED"));
@@ -227,9 +234,9 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("API 해제: 200 ACTIVE, 다시 로그인할 수 있다")
     void reactivateViaApi() throws Exception {
-        changeStatus(adminAccessToken(), user.getId(), "{\"status\":\"BANNED\"}").andExpect(status().isOk());
+        changeStatus(adminAccessToken(), user.getId(), "{\"status\":\"BANNED\",\"reason\":\"욕설\",\"version\":0}").andExpect(status().isOk());
 
-        changeStatus(adminAccessToken(), user.getId(), "{\"status\":\"ACTIVE\"}")
+        changeStatus(adminAccessToken(), user.getId(), "{\"status\":\"ACTIVE\",\"version\":1}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
 
@@ -240,12 +247,12 @@ class AdminUserStatusIntegrationTest {
     @DisplayName("API 권한: 익명 401, 일반 회원 403이고 상태는 그대로다")
     void apiRequiresAdmin() throws Exception {
         mockMvc.perform(patch(statusUrl(user.getId())).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"SUSPENDED\"}"))
+                        .content(SUSPEND_7_DAYS))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("COMMON_UNAUTHORIZED"));
         String userToken = jwtProvider.createAccessToken(
                 new AuthUser(admin.getId(), universityId, departmentId, Role.USER), null);
-        changeStatus(userToken, user.getId(), "{\"status\":\"SUSPENDED\"}")
+        changeStatus(userToken, user.getId(), SUSPEND_7_DAYS)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("COMMON_FORBIDDEN"));
 
@@ -255,14 +262,25 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("API 없는 회원: 404 USER_NOT_FOUND")
     void apiNotFound() throws Exception {
-        changeStatus(adminAccessToken(), Long.MAX_VALUE, "{\"status\":\"SUSPENDED\"}")
+        changeStatus(adminAccessToken(), Long.MAX_VALUE, SUSPEND_7_DAYS)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"{\"status\":\"WITHDRAWN\"}", "{\"status\":\"PAUSED\"}", "{\"status\":null}", "{}"})
-    @DisplayName("API 잘못된 status: 400 COMMON_INVALID_INPUT이고 상태는 그대로다")
+    @ValueSource(strings = {
+            "{\"status\":\"WITHDRAWN\",\"reason\":\"욕설\",\"version\":0}",
+            "{\"status\":\"PAUSED\",\"reason\":\"욕설\",\"version\":0}",
+            "{\"status\":null,\"reason\":\"욕설\",\"version\":0}",
+            "{}",
+            "{\"status\":\"SUSPENDED\",\"reason\":\"욕설\",\"version\":0}",
+            "{\"status\":\"SUSPENDED\",\"days\":0,\"reason\":\"욕설\",\"version\":0}",
+            "{\"status\":\"SUSPENDED\",\"days\":366,\"reason\":\"욕설\",\"version\":0}",
+            "{\"status\":\"SUSPENDED\",\"days\":7,\"reason\":\" \",\"version\":0}",
+            "{\"status\":\"SUSPENDED\",\"days\":7,\"reason\":\"욕설\"}",
+            "{\"status\":\"BANNED\",\"days\":7,\"reason\":\"욕설\",\"version\":0}",
+            "{\"status\":\"BANNED\",\"version\":0}"})
+    @DisplayName("API 잘못된 상태·일수·사유·version: 400 COMMON_INVALID_INPUT이고 상태는 그대로다")
     void apiInvalidStatus(String body) throws Exception {
         changeStatus(adminAccessToken(), user.getId(), body)
                 .andExpect(status().isBadRequest())
@@ -274,9 +292,100 @@ class AdminUserStatusIntegrationTest {
     @Test
     @DisplayName("API 자기 자신: 400 COMMON_INVALID_INPUT")
     void apiCannotChangeSelf() throws Exception {
-        changeStatus(adminAccessToken(), admin.getId(), "{\"status\":\"SUSPENDED\"}")
+        changeStatus(adminAccessToken(), admin.getId(), SUSPEND_7_DAYS)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMON_INVALID_INPUT"));
+    }
+
+    @Test
+    @DisplayName("기간 정지: 끝나는 시각을 서버가 계산하고, 관리자 조회에는 사유까지, 로그인 403에는 끝나는 시각만 알려 준다")
+    void suspendForPeriod() throws Exception {
+        OffsetDateTime before = OffsetDateTime.now();
+
+        changeStatus(adminAccessToken(), user.getId(), SUSPEND_7_DAYS).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.version").value(1));
+
+        OffsetDateTime until = suspendedUntilOf(user.getId());
+        assertThat(until).isBetween(before.plusDays(7).minusSeconds(1), OffsetDateTime.now().plusDays(7));
+        mockMvc.perform(get(statusUrl(user.getId())).header("Authorization", "Bearer " + adminAccessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("SUSPENDED"))
+                .andExpect(jsonPath("$.data.suspendedUntil").isNotEmpty())
+                .andExpect(jsonPath("$.data.reason").value("욕설"))
+                .andExpect(jsonPath("$.data.version").value(1));
+        String body = login().andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("USER_SUSPENDED"))
+                .andExpect(jsonPath("$.data.status").value("SUSPENDED"))
+                .andExpect(jsonPath("$.data.reason").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(OffsetDateTime.parse(JsonPath.<String>read(body, "$.data.suspendedUntil")).toInstant())
+                .isEqualTo(until.toInstant());
+    }
+
+    @Test
+    @DisplayName("영구 정지: 로그인 403에 BANNED와 빈 끝나는 시각을 알려 준다")
+    void banHasNoEnd() throws Exception {
+        changeStatusTo(UserStatus.BANNED);
+
+        login().andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.data.status").value("BANNED"))
+                .andExpect(jsonPath("$.data.suspendedUntil").isEmpty());
+    }
+
+    @Test
+    @DisplayName("기간이 끝난 정지: 조회는 ACTIVE, 로그인하면 풀리고 자동 해제 이력이 남는다")
+    void expiredSuspensionIsReleasedOnLogin() throws Exception {
+        changeStatusTo(UserStatus.SUSPENDED);
+        jdbcTemplate.update("UPDATE users SET suspended_until = now() - interval '1 second' WHERE id = ?", user.getId());
+        assertThat(adminUserService.getStatus(user.getId()).status()).isEqualTo(UserStatus.ACTIVE);
+
+        login().andExpect(status().isOk());
+
+        assertThat(statusOf(user.getId())).isEqualTo("ACTIVE");
+        assertThat(suspendedUntilOf(user.getId())).isNull();
+        assertThat(redis.opsForValue().get(RedisKey.USER_STATUS.of(user.getId()))).isEqualTo("ACTIVE");
+        assertThat(jdbcTemplate.queryForList("SELECT from_status || '>' || to_status || ':' || (admin_id IS NULL) "
+                + "FROM user_status_history WHERE user_id = ? ORDER BY id", String.class, user.getId()))
+                .containsExactly("ACTIVE>SUSPENDED:false", "SUSPENDED>ACTIVE:true");
+    }
+
+    @Test
+    @DisplayName("조회한 뒤 상태가 바뀌었으면 409 USER_STATUS_CONFLICT이고 먼저 한 영구 정지를 덮지 않는다")
+    void staleVersionConflicts() throws Exception {
+        changeStatusTo(UserStatus.BANNED);
+
+        changeStatus(adminAccessToken(), user.getId(), SUSPEND_7_DAYS)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USER_STATUS_CONFLICT"));
+
+        assertThat(statusOf(user.getId())).isEqualTo("BANNED");
+    }
+
+    @Test
+    @DisplayName("요청한 사람이 이미 정지된 관리자면 403 COMMON_FORBIDDEN")
+    void suspendedAdminIsForbidden() throws Exception {
+        String token = adminAccessToken();
+        jdbcTemplate.update("UPDATE users SET status = 'BANNED' WHERE id = ?", admin.getId());
+
+        changeStatus(token, user.getId(), SUSPEND_7_DAYS)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMON_FORBIDDEN"));
+        assertThat(statusOf(user.getId())).isEqualTo("ACTIVE");
+    }
+
+    /** 지금 version으로 바꾼다 */
+    private UserStatus changeStatusTo(UserStatus target) {
+        long version = jdbcTemplate.queryForObject("SELECT status_version FROM users WHERE id = ?", Long.class,
+                user.getId());
+        return adminUserService.changeStatus(admin.getId(), user.getId(), requestOf(target, version)).status();
+    }
+
+    private static AdminUserStatusRequest requestOf(UserStatus target, long version) {
+        return new AdminUserStatusRequest(target, target == UserStatus.SUSPENDED ? 7 : null, "욕설", version);
+    }
+
+    private OffsetDateTime suspendedUntilOf(Long userId) {
+        return jdbcTemplate.queryForObject("SELECT suspended_until FROM users WHERE id = ?", OffsetDateTime.class, userId);
     }
 
     private String adminAccessToken() {
@@ -333,6 +442,8 @@ class AdminUserStatusIntegrationTest {
         if (!keys.isEmpty()) {
             redis.delete(keys);
         }
-        redis.delete(List.of(RedisKey.USER_STATUS.of(admin.getId()), RedisKey.USER_STATUS.of(user.getId())));
+        for (User member : List.of(admin, user)) {
+            redis.delete(List.of(RedisKey.USER_STATUS.of(member.getId()), RedisKey.USER_STATUS_VERSION.of(member.getId())));
+        }
     }
 }

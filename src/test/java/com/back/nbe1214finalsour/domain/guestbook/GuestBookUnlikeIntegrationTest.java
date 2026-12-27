@@ -161,7 +161,7 @@ class GuestBookUnlikeIntegrationTest {
         mvc.perform(delete("/api/v1/guestbooks/" + (bookId + 1000000) + "/likes").header("Authorization", token(0)))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("GUEST_NOT_FOUND"));
         service.like(bookId, members.getFirst().getId());
-        jdbc.update("update users set status='SUSPENDED' where id=?", members.getFirst().getId());
+        jdbc.update("update users set status='SUSPENDED', suspended_until=now() + interval '1 day' where id=?", members.getFirst().getId());
         mvc.perform(delete("/api/v1/guestbooks/" + bookId + "/likes").header("Authorization", token(0)))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("USER_SUSPENDED"));
         consistent(1);

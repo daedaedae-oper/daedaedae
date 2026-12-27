@@ -55,6 +55,8 @@ public enum ErrorCode {
     USER_DEPARTMENT_MISMATCH(HttpStatus.BAD_REQUEST, "USER_DEPARTMENT_MISMATCH", "소속 학교의 학과가 아닙니다."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "회원을 찾을 수 없습니다."),
     USER_SUSPENDED(HttpStatus.FORBIDDEN, "USER_SUSPENDED", "이용이 제한된 계정입니다."),
+    /** 관리자가 본 뒤 회원 상태가 바뀜 (다른 관리자의 처리, 기간 만료로 자동 해제, 회원 탈퇴) */
+    USER_STATUS_CONFLICT(HttpStatus.CONFLICT, "USER_STATUS_CONFLICT", "회원 상태가 그 사이 바뀌었습니다. 다시 확인해주세요."),
     USER_INVALID_PASSWORD(HttpStatus.BAD_REQUEST, "USER_INVALID_PASSWORD", "비밀번호가 올바르지 않습니다."),
 
     // ===== REPORT =====

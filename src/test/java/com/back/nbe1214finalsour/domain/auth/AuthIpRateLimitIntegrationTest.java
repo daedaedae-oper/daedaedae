@@ -131,7 +131,7 @@ class AuthIpRateLimitIntegrationTest {
     @Test
     @DisplayName("로그인: 정지 회원은 비밀번호가 맞으므로 실패로 세지 않는다")
     void suspendedLoginNotCounted() throws Exception {
-        jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED' WHERE university_id = ?", universityId);
+        jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED', suspended_until = now() + interval '1 day' WHERE university_id = ?", universityId);
 
         login(IP_A, EMAIL, PASSWORD).andExpect(status().isForbidden());
 

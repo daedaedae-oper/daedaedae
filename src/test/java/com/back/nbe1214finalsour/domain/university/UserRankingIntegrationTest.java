@@ -293,7 +293,7 @@ class UserRankingIntegrationTest {
         User suspended = saveUser(university, department, "정지랭킹회원", "rank-suspended@test.ac.kr");
 
         // User 엔티티는 공개적인 정지 메서드가 없으므로 테스트에서만 상태를 변경한다.
-        jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED' WHERE id = :id",
+        jdbcTemplate.update("UPDATE users SET status = 'SUSPENDED', suspended_until = now() + interval '1 day' WHERE id = :id",
                 new MapSqlParameterSource("id", suspended.getId()));
 
         String key = RedisKey.RANK_USER.of(university.getId());
